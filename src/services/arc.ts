@@ -18,12 +18,15 @@ export async function verifyAssets(): Promise<ContractCheck[]> {
       const address = asset.address as Address;
       const code = await arcClient.getCode({ address });
       if (!code || code === "0x") return { assetId: asset.id, enabled: false, reason: "No contract bytecode at configured address." };
-      const [decimals, symbol] = await Promise.all([
+      const [decimals, symbol, name, sampleBalance] = await Promise.all([
         arcClient.readContract({ address, abi: ERC20_ABI, functionName: "decimals" }),
         arcClient.readContract({ address, abi: ERC20_ABI, functionName: "symbol" }),
+        arcClient.readContract({ address, abi: ERC20_ABI, functionName: "name" }),
+        arcClient.readContract({ address, abi: ERC20_ABI, functionName: "balanceOf", args: ["0x0000000000000000000000000000000000000000"] }),
       ]);
       if (Number(decimals) !== asset.expectedDecimals) return { assetId: asset.id, enabled: false, reason: `Expected ${asset.expectedDecimals} decimals; contract returned ${decimals}.` };
       if (String(symbol).toUpperCase() !== asset.symbol) return { assetId: asset.id, enabled: false, reason: `Expected symbol ${asset.symbol}; contract returned ${symbol}.` };
+      if (!String(name).trim() || typeof sampleBalance !== "bigint") return { assetId: asset.id, enabled: false, reason: "Contract metadata or balanceOf validation failed." };
       return { assetId: asset.id, enabled: true };
     } catch (error) {
       return { assetId: asset.id, enabled: false, reason: error instanceof Error ? error.message : "Contract verification failed." };
