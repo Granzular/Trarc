@@ -1,40 +1,123 @@
 const FX_URL = "https://api.frankfurter.dev/v2/rate/eur/usd";
-const CACHE_KEY = "trarc.eurusd.v1";
-const CACHE_TTL = 60_000;
+const FX_CACHE_KEY = "trarc.eurusd.v1";
+const CACHE_TTL = 600_000;
+const COINPAPRIKA_BASE = "https://api.coinpaprika.com/v1";
 
-type PriceCache = { value: string; fetchedAt: number };
+// IDs are explicit provider identities, never inferred from ticker symbols.
+const COINPAPRIKA_ASSETS: Record<string, string> = {
+  cirbtc: "cirbtc-circle-wrapped-btc",
+  audf: "audf-forte-aud",
+  mxnb: "mxnb-mxnb",
+  qcad: "qcad-stablecorp-qcad",
+};
+const COINPAPRIKA_CACHE_KEY = "trarc.coinpaprika-assets.v1";
+const MARKET_CACHE_KEY = "trarc.market-changes.v2";
+
+type Cache<T> = { value: T; fetchedAt: number };
+type CoinPaprikaData = {
+  prices: Record<string, string>;
+  changes: Record<string, number | null>;
+  logos: Record<string, string>;
+};
+
+function readCache<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Cache<T>;
+    return Date.now() - parsed.fetchedAt < CACHE_TTL ? parsed.value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify({ value, fetchedAt: Date.now() }));
+  } catch {
+    // Cache is best-effort.
+  }
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`CoinPaprika returned HTTP ${response.status}.`);
+  return response.json() as Promise<T>;
+}
 
 export async function getEurUsd(): Promise<string> {
-  try {
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as PriceCache;
-      if (Date.now() - parsed.fetchedAt < CACHE_TTL && Number(parsed.value) > 0) return parsed.value;
-    }
-  } catch {
-    // Ignore invalid cache and request a fresh rate.
-  }
+  const cached = readCache<string>(FX_CACHE_KEY);
+  if (cached && Number(cached) > 0) return cached;
 
   const response = await fetch(FX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`FX provider returned HTTP ${response.status}.`);
   const data = await response.json() as { rate?: number };
-  const rate = data.rate;
-  if (!rate || !Number.isFinite(rate) || rate <= 0) throw new Error("FX provider returned an invalid EUR/USD rate.");
-  const value = rate.toFixed(8);
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ value, fetchedAt: Date.now() } satisfies PriceCache));
-  } catch {
-    // Price caching is best-effort; the rate remains usable for this refresh.
-  }
+  if (!data.rate || !Number.isFinite(data.rate) || data.rate <= 0) throw new Error("FX provider returned an invalid EUR/USD rate.");
+  const value = data.rate.toFixed(8);
+  writeCache(FX_CACHE_KEY, value);
   return value;
 }
 
-export async function getPrices(): Promise<{ eurUsd: string | null; error?: string }> {
-  try {
-    return { eurUsd: await getEurUsd() };
-  } catch (error) {
-    return { eurUsd: null, error: error instanceof Error ? error.message : "Price retrieval failed." };
+async function getCoinPaprikaData(): Promise<CoinPaprikaData> {
+  const cached = readCache<CoinPaprikaData>(COINPAPRIKA_CACHE_KEY);
+  if (cached) return cached;
+
+  const entries = Object.entries(COINPAPRIKA_ASSETS);
+  const tickerResults = await Promise.all(entries.map(async ([assetId, coinId]) => {
+    try {
+      const ticker = await fetchJson<{
+        id?: string;
+        quotes?: { USD?: { price?: number; percent_change_24h?: number } };
+      }>(`${COINPAPRIKA_BASE}/tickers/${coinId}?quotes=USD`);
+      if (ticker.id !== coinId) throw new Error("CoinPaprika returned a mismatched asset identity.");
+      const quote = ticker.quotes?.USD;
+      return { assetId, coinId, price: quote?.price, change: quote?.percent_change_24h };
+    } catch {
+      return { assetId, coinId, price: undefined, change: undefined };
+    }
+  }));
+  const logoResults = await Promise.all(entries.map(async ([assetId, coinId]) => {
+    try {
+      const metadata = await fetchJson<{ id?: string; logo?: string }>(`${COINPAPRIKA_BASE}/coins/${coinId}`);
+      if (metadata.id !== coinId) return [assetId, null] as const;
+      const logo = metadata.logo;
+      return [assetId, typeof logo === "string" && logo.startsWith("https://") ? logo : null] as const;
+    } catch {
+      return [assetId, null] as const;
+    }
+  }));
+
+  const prices: Record<string, string> = {};
+  const changes: Record<string, number | null> = {};
+  for (const result of tickerResults) {
+    if (typeof result.price === "number" && Number.isFinite(result.price) && result.price > 0) {
+      prices[result.assetId] = result.price.toFixed(12);
+    }
+    changes[result.assetId] = typeof result.change === "number" && Number.isFinite(result.change) ? result.change : null;
   }
+  const logos = Object.fromEntries(logoResults.filter((entry): entry is readonly [string, string] => typeof entry[1] === "string"));
+  const data = { prices, changes, logos };
+  writeCache(COINPAPRIKA_CACHE_KEY, data);
+  return data;
+}
+
+export async function getPrices(): Promise<{
+  eurUsd: string | null;
+  assetPrices: Record<string, string>;
+  assetLogos: Record<string, string>;
+  error?: string;
+}> {
+  const [eurResult, paprikaResult] = await Promise.allSettled([getEurUsd(), getCoinPaprikaData()]);
+  const paprika = paprikaResult.status === "fulfilled" ? paprikaResult.value : { prices: {}, changes: {}, logos: {} };
+  return {
+    eurUsd: eurResult.status === "fulfilled" ? eurResult.value : null,
+    assetPrices: paprika.prices,
+    assetLogos: paprika.logos,
+    ...(eurResult.status === "rejected" ? { error: eurResult.reason instanceof Error ? eurResult.reason.message : "Price retrieval failed." } : {}),
+  };
 }
 
 const MARKET_TICKER_URLS = {
@@ -42,51 +125,30 @@ const MARKET_TICKER_URLS = {
   eurc: "https://api.coinpaprika.com/v1/tickers/euroc-euro-coin?quotes=USD",
   usdt: "https://api.coinpaprika.com/v1/tickers/usdt-tether?quotes=USD",
 };
-const MARKET_CACHE_KEY = "trarc.market-changes.v1";
-const MARKET_CACHE_TTL = 600_000;
-
-type MarketChangeCache = { values: Record<string, number | null>; fetchedAt: number };
 
 export async function getMarketChanges(): Promise<Record<string, number | null>> {
-  try {
-    const cached = localStorage.getItem(MARKET_CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached) as MarketChangeCache;
-      if (Date.now() - parsed.fetchedAt < MARKET_CACHE_TTL) return parsed.values;
-    }
-  } catch {
-    // Ignore invalid or unavailable cache.
-  }
+  const cached = readCache<Record<string, number | null>>(MARKET_CACHE_KEY);
+  if (cached) return cached;
 
-  try {
-    const fetchChange = async (url: string): Promise<number | null> => {
-      const response = await fetch(url, {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status}.`);
-      const data = await response.json() as { quotes?: { USD?: { percent_change_24h?: number } } };
-      const change = data.quotes?.USD?.percent_change_24h;
-      return typeof change === "number" && Number.isFinite(change) ? change : null;
-    };
-    const [usdCoin, euroCoin, tether] = await Promise.all([
-      fetchChange(MARKET_TICKER_URLS.usdc).catch(() => null),
-      fetchChange(MARKET_TICKER_URLS.eurc).catch(() => null),
-      fetchChange(MARKET_TICKER_URLS.usdt).catch(() => null),
-    ]);
-    const values = {
-      "usdc-native": usdCoin,
-      wusdc: usdCoin,
-      eurc: euroCoin,
-      usdt: tether,
-    };
-    try {
-      localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({ values, fetchedAt: Date.now() } satisfies MarketChangeCache));
-    } catch {
-      // Market data remains available for this session.
-    }
-    return values;
-  } catch {
-    return { "usdc-native": null, wusdc: null, eurc: null, usdt: null };
-  }
+  const [coinPaprika, ...baseResults] = await Promise.all([
+    getCoinPaprikaData().catch(() => ({ prices: {}, changes: {}, logos: {} })),
+    ...Object.values(MARKET_TICKER_URLS).map(async url => {
+      try {
+        const data = await fetchJson<{ quotes?: { USD?: { percent_change_24h?: number } } }>(url);
+        const change = data.quotes?.USD?.percent_change_24h;
+        return typeof change === "number" && Number.isFinite(change) ? change : null;
+      } catch {
+        return null;
+      }
+    }),
+  ]);
+  const values: Record<string, number | null> = {
+    "usdc-native": baseResults[0],
+    wusdc: baseResults[0],
+    eurc: baseResults[1],
+    usdt: baseResults[2],
+    ...coinPaprika.changes,
+  };
+  writeCache(MARKET_CACHE_KEY, values);
+  return values;
 }
