@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
-import { Coins, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { Coins, AlertCircle, ArrowDownLeft, ArrowDownRight, ArrowUpRight, Check, ChevronDown, Copy, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
 import type { Portfolio, Wallet } from "./types";
 import { createWallet, loadActiveWalletId, loadWallets, normalizeAddress, saveActiveWalletId, saveWallets } from "./lib/wallets";
 import { fetchBalances, verifyAssets, verifyNetwork, type ContractCheck } from "./services/arc";
-import { getPrices } from "./services/prices";
+import { getMarketChanges, getPrices } from "./services/prices";
 import { calculatePortfolio } from "./services/portfolio";
 import { usdDisplay } from "./lib/decimal";
 
@@ -46,6 +46,20 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
+  async function pasteAddress() {
+    try {
+      const value = await navigator.clipboard.readText();
+      if (!value.trim()) {
+        setError("Clipboard is empty.");
+        return;
+      }
+      setAddress(value.trim());
+      setError("");
+    } catch {
+      setError("Clipboard access is unavailable. Paste the address into the field.");
+    }
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -75,7 +89,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
       <p className="entry-copy">Add a public wallet address to see its supported assets and balances.</p>
       <form onSubmit={submit} className="wallet-form">
         <label htmlFor="wallet-address">Wallet address</label>
-        <div className="input-wrap"><WalletIcon size={18} /><input id="wallet-address" autoComplete="off" spellCheck={false} placeholder="0x..." value={address} onChange={event => setAddress(event.target.value)} /></div>
+        <div className="input-wrap"><WalletIcon size={18} /><input id="wallet-address" autoComplete="off" spellCheck={false} placeholder="0x..." value={address} onChange={event => setAddress(event.target.value)} /><button className="input-action" type="button" onClick={() => void pasteAddress()} aria-label="Paste wallet address">Paste</button></div>
         <label htmlFor="wallet-label">Wallet name <span className="optional">(optional)</span></label>
         <div className="input-wrap"><input id="wallet-label" maxLength={32} placeholder="My wallet" value={label} onChange={event => setLabel(event.target.value)} /></div>
         {error && <div className="form-error"><AlertCircle size={15} />{error}</div>}
@@ -98,7 +112,8 @@ function App() {
   const [walletMenu, setWalletMenu] = useState(false);
   const [management, setManagement] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const [checkingAssets, setCheckingAssets] = useState(false);
+  const [marketChanges, setMarketChanges] = useState<Record<string, number | null>>({});
+  const [copiedWalletId, setCopiedWalletId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [walletToRemove, setWalletToRemove] = useState<Wallet | null>(null);
   const requestId = useRef(0);
@@ -122,18 +137,18 @@ function App() {
       await verifyNetwork();
       let checks = contractChecksRef.current;
       if (checks.length === 0 || force) {
-        setCheckingAssets(true);
         checks = await verifyAssets();
         if (request !== requestId.current) return;
         contractChecksRef.current = checks;
         setContractChecks(checks);
-        setCheckingAssets(false);
       }
-      const [balanceResult, priceResult] = await Promise.all([
+      const [balanceResult, priceResult, marketResult] = await Promise.all([
         fetchBalances(wallet.address, checks),
         getPrices(),
+        getMarketChanges(),
       ]);
       if (request !== requestId.current || walletId !== activeId) return;
+      setMarketChanges(marketResult);
       const calculated = calculatePortfolio(balanceResult.holdings, priceResult.eurUsd);
       const errors = [...balanceResult.errors, ...(priceResult.error ? [`EURC price unavailable: ${priceResult.error}`] : [])];
       setPortfolio({
@@ -151,7 +166,6 @@ function App() {
       if (inFlight.current?.request === request) inFlight.current = null;
       if (request === requestId.current) {
         setLoading(false);
-        setCheckingAssets(false);
       }
     }
   }, [activeId]);
@@ -184,8 +198,16 @@ function App() {
   }, [activeWallet?.id, refresh]);
 
   const nonZeroHoldings = useMemo(() => portfolio?.holdings.filter(holding => holding.rawBalance > 0n) ?? [], [portfolio]);
-  const activeChecks = contractChecks.filter(check => check.enabled);
-  const failedChecks = contractChecks.filter(check => !check.enabled);
+
+  async function copyWalletAddress(wallet: Wallet) {
+    try {
+      await navigator.clipboard.writeText(wallet.address);
+      setCopiedWalletId(wallet.id);
+      window.setTimeout(() => setCopiedWalletId(current => current === wallet.id ? null : current), 1600);
+    } catch {
+      setCopiedWalletId(null);
+    }
+  }
 
   function addWallet(wallet: Wallet) {
     update([...wallets, wallet], wallet.id);
@@ -252,32 +274,29 @@ function App() {
           <div className="value-card">
             <div className="card-label">TOTAL PORTFOLIO VALUE <span className="value-indicator">USD</span></div>
             {loading && !portfolio ? <div className="skeleton value-skeleton" /> : <div className="portfolio-value">{portfolio ? usdDisplay(portfolio.totalUsd) : "—"}</div>}
-            <div className="value-meta">{portfolio?.hasIncompleteData ? "Portfolio value is incomplete" : "Indicative reference valuation"}</div>
             <div className="value-footer"><span>Active wallet</span><strong>{shortAddress(activeWallet?.address || "")}</strong></div>
           </div>
           <div className="allocation-card">
-            <div className="card-topline"><div><div className="card-label">ASSET ALLOCATION</div><div className="card-subtitle">Share of priced holdings</div></div></div>
+            <div className="card-topline"><div><div className="card-label">ASSET ALLOCATION</div></div></div>
             {loading && !portfolio ? <div className="skeleton chart-skeleton" /> : <AllocationChart holdings={nonZeroHoldings} />}
             <div className="allocation-legend">{nonZeroHoldings.filter(item => item.valueUsd !== null).map((holding, index) => <div key={holding.asset.id}><span className={`legend-dot color-${index % 4}`} />{holding.asset.symbol}<strong>{holding.allocation?.toFixed(1) ?? "0.0"}%</strong></div>)}</div>
           </div>
         </section>
 
         <section className="holdings-section">
-          <div className="section-heading"><div><div className="card-label">PORTFOLIO</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} ASSETS</span></div>
+          <div className="section-heading"><div><div className="card-label">PORTFOLIO</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} {nonZeroHoldings.length === 1 ? "ASSET" : "ASSETS"}</span></div>
           <div className="holdings-table">
             <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
             {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map(holding => <div className="holding-row" key={holding.asset.id}>
-              <div className="asset-cell"><AssetIcon symbol={holding.asset.symbol} /><div><strong>{holding.asset.name}</strong><small>{holding.asset.symbol}</small></div></div>
+              <div className="asset-cell"><AssetIcon symbol={holding.asset.symbol} /><div><strong>{holding.asset.name}</strong><div className="asset-meta"><small>{holding.asset.symbol}</small><AssetChange change={marketChanges[holding.asset.id]} /></div></div></div>
               <div className="table-price">{holding.priceUsd ? usdDisplay(holding.priceUsd) : "Unavailable"}</div>
               <div className="table-balance">{holding.balance} <span>{holding.asset.symbol}</span></div>
               <div className="table-value">{holding.valueUsd ? usdDisplay(holding.valueUsd) : "—"}</div>
               <div className="table-allocation">{holding.allocation === null ? "—" : `${holding.allocation.toFixed(1)}%`}</div>
-            </div>) : <div className="empty-state"><div className="empty-icon"><WalletIcon size={21} /></div><strong>{loading ? "Loading holdings" : "No supported assets found"}</strong><span>Supported balances for this wallet will appear here.</span></div>}
+            </div>) : <div className="empty-state"><div className="empty-icon"><WalletIcon size={21} /></div><strong>{loading ? "Loading holdings" : "No supported assets found"}</strong></div>}
           </div>
-          {portfolio?.hasUnpricedAssets && <div className="notice notice-muted"><CircleHelp size={16} />Some non-zero assets have no available USD price and are excluded from allocation.</div>}
           {portfolio?.errors.map(error => <div className="subtle-error" key={error}><AlertCircle size={13} />{error}</div>)}
-          {failedChecks.length > 0 && <details className="diagnostics"><summary>Asset verification details ({failedChecks.length})</summary>{failedChecks.map(check => <p key={check.assetId}>{ASSETS.find(asset => asset.id === check.assetId)?.symbol}: {check.reason}</p>)}</details>}
-          <div className="holdings-footer"><span>Last updated {portfolio ? formatTime(portfolio.updatedAt) : "—"}</span><span>{checkingAssets ? "Verifying token contracts…" : `${activeChecks.length + 1} assets verified`}</span></div>
+          <div className="holdings-footer"><span>Last updated {portfolio ? formatTime(portfolio.updatedAt) : "—"}</span></div>
         </section>
 
         <section className="holdings-section all-assets-section">
@@ -289,21 +308,20 @@ function App() {
               const unavailable = !holding;
               const price = holding?.priceUsd ?? (asset.referencePrice === "usd-one" ? "1.00000000" : null);
               return <div className="holding-row all-assets-row" key={asset.id}>
-                <div className="asset-cell"><AssetIcon symbol={asset.symbol} /><div><strong>{asset.name}</strong><small>{asset.symbol}</small></div></div>
+                <div className="asset-cell"><AssetIcon symbol={asset.symbol} /><div><strong>{asset.name}</strong><div className="asset-meta"><small>{asset.symbol}</small><AssetChange change={marketChanges[asset.id]} /></div></div></div>
                 <div className="table-price">{price ? usdDisplay(price) : "Unavailable"}</div>
                 <div className="table-balance">{unavailable ? "Unavailable" : holding.balance} {!unavailable && <span>{asset.symbol}</span>}</div>
                 <div className="table-value">{unavailable || !holding.valueUsd ? "—" : usdDisplay(holding.valueUsd)}</div>
               </div>;
             })}
           </div>
-          <div className="holdings-footer"><span>Includes every asset configured in Trarc.</span><span>Unavailable means the balance could not be verified.</span></div>
         </section>
-        <footer className="dashboard-footer"><span>TRARC</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a><span>Read-only portfolio tracking</span></footer>
+        <footer className="dashboard-footer"><span>TRARC</span><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Powered by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
         <div className="modal-heading"><div><div className="card-label">WALLET MANAGEMENT</div><h2>Manage wallets</h2></div><button className="icon-button" onClick={() => setManagement(false)} aria-label="Close"><X size={18} /></button></div>
-        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => setWalletToRemove(wallet)} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
+        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="copy-address-action" onClick={() => void copyWalletAddress(wallet)} aria-label={`Copy ${wallet.label} address`} title={copiedWalletId === wallet.id ? "Copied" : "Copy address"}>{copiedWalletId === wallet.id ? <Check size={15} /> : <Copy size={15} />}</button><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => setWalletToRemove(wallet)} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
         {renameTarget && <form className="rename-form" onSubmit={event => { event.preventDefault(); const target = wallets.find(wallet => wallet.id === renameTarget); if (target) renameWallet(target); setRenameTarget(null); }}><input value={renameValue} onChange={event => setRenameValue(event.target.value)} maxLength={32} aria-label="Wallet label" /><button className="button button-primary" type="submit">Save label</button><button className="text-action" type="button" onClick={() => setRenameTarget(null)}>Cancel</button></form>}
         <button className="button button-secondary button-wide" onClick={() => { setManagement(false); navigate("/add-wallet"); }}><Plus size={16} />Add another wallet</button>
       </section></div>}
@@ -329,6 +347,18 @@ function AssetIcon({ symbol }: { symbol: string }) {
   return <div className="token-icon" role="img" aria-label={`${symbol} token logo`}>
     {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
   </div>;
+}
+
+function AssetChange({ change }: { change: number | null | undefined }) {
+  if (change === null || change === undefined || !Number.isFinite(change)) {
+    return <span className="asset-change unavailable">—</span>;
+  }
+  const positive = change > 0;
+  const negative = change < 0;
+  return <span className={`asset-change ${positive ? "positive" : negative ? "negative" : "neutral"}`}>
+    {positive ? <ArrowUpRight size={13} /> : negative ? <ArrowDownRight size={13} /> : null}
+    {`${Math.abs(change).toFixed(2)}%`}
+  </span>;
 }
 
 function AllocationChart({ holdings }: { holdings: Portfolio["holdings"] }) {
