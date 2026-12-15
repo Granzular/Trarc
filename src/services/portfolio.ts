@@ -1,5 +1,5 @@
 import type { Holding } from "../types";
-import { formatUsdScaled, multiplyBalanceByPrice, scaledToNumber } from "../lib/decimal";
+import { formatUsdScaled, multiplyBalanceByPrice } from "../lib/decimal";
 
 export function calculatePortfolio(
   input: Holding[],
