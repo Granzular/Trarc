@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { Activity, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
