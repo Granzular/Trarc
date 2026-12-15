@@ -27,10 +27,10 @@ function useWallets() {
   }, [wallets, activeId]);
 
   const update = (next: Wallet[], nextActive: string | null) => {
-    setWallets(next);
-    setActiveId(nextActive);
     saveWallets(next);
     saveActiveWalletId(nextActive);
+    setWallets(next);
+    setActiveId(nextActive);
   };
   return { wallets, activeId: activeWallet?.id ?? null, activeWallet, update };
 }
