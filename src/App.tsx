@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
-import { Activity, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { Activity, Coins, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
 import type { Portfolio, Wallet } from "./types";
@@ -36,7 +36,7 @@ function useWallets() {
 }
 
 function AppShell({ children }: { children: ReactNode }) {
-  return <div className="app-shell"><div className="ambient ambient-one" /><div className="ambient ambient-two" />{children}</div>;
+  return <div className="app-shell">{children}</div>;
 }
 
 function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wallets: Wallet[] }) {
@@ -69,23 +69,23 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   }
 
   return <AppShell><main className="entry-layout">
-    <div className="entry-brand"><div className="brand-mark"><Activity size={22} strokeWidth={2.5} /></div><span>trarc</span><span className="brand-network">ARC TESTNET</span></div>
+    <div className="entry-brand"><span>trarc</span></div>
     <section className="entry-card">
       <div className="eyebrow"><ShieldCheck size={14} /> READ-ONLY PORTFOLIO TRACKING</div>
       <h1>Track your<br /><span>Arc portfolio.</span></h1>
-      <p className="entry-copy">Add a public wallet address to see its supported assets and balances on Arc Testnet.</p>
+      <p className="entry-copy">Add a public wallet address to see its supported assets and balances.</p>
       <form onSubmit={submit} className="wallet-form">
         <label htmlFor="wallet-address">Wallet address</label>
         <div className="input-wrap"><WalletIcon size={18} /><input id="wallet-address" autoComplete="off" spellCheck={false} placeholder="0x..." value={address} onChange={event => setAddress(event.target.value)} /></div>
         <label htmlFor="wallet-label">Wallet name <span className="optional">(optional)</span></label>
         <div className="input-wrap"><input id="wallet-label" maxLength={32} placeholder="My wallet" value={label} onChange={event => setLabel(event.target.value)} /></div>
         {error && <div className="form-error"><AlertCircle size={15} />{error}</div>}
-        <button className="button button-primary button-wide" type="submit" disabled={busy || !address.trim()}>{busy ? "Adding wallet…" : "Connect Wallet"}<ArrowDownLeft size={17} /></button>
+        <button className="button button-primary button-wide" type="submit" disabled={busy || !address.trim()}>{busy ? "Adding wallet…" : "Add wallet"}<ArrowDownLeft size={17} /></button>
       </form>
       <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
       {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
     </section>
-    <div className="entry-bottom"><span>BUILT FOR ARC</span><span>CHAIN ID 5042002</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">EXPLORER <ExternalLink size={11} /></a></div>
+    <div className="entry-bottom"><span>READ-ONLY PORTFOLIO TRACKING</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
   </main></AppShell>;
 }
 
@@ -226,9 +226,9 @@ function App() {
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="*" element={<AppShell><div className="dashboard">
       <header className="topbar">
-        <Link to="/" className="wordmark"><span className="brand-mark small"><Activity size={17} strokeWidth={2.5} /></span><span>trarc</span></Link>
+        <Link to="/" className="wordmark">trarc</Link>
         <div className="topbar-right">
-          <div className="network-pill"><span className="live-dot" />Arc Testnet</div>
+          
           <div className="wallet-control">
             <button className="wallet-trigger" onClick={() => setWalletMenu(value => !value)} aria-expanded={walletMenu}><span className="wallet-avatar"><WalletIcon size={16} /></span><span className="wallet-trigger-copy"><strong>{activeWallet?.label}</strong><small>{shortAddress(activeWallet?.address || "")}</small></span><ChevronDown size={15} /></button>
             {walletMenu && <div className="wallet-menu">
@@ -244,7 +244,7 @@ function App() {
       </header>
 
       <main className="main-content">
-        <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div><div className="chain-caption"><span className="live-dot" />CONNECTED TO ARC TESTNET</div></div>
+        <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div></div>
 
         {refreshError && <div className="notice notice-error"><AlertCircle size={17} /><span>{refreshError}</span><button onClick={() => void refresh(true)}>Retry</button></div>}
 
@@ -252,7 +252,7 @@ function App() {
           <div className="value-card">
             <div className="card-label">TOTAL PORTFOLIO VALUE <span className="value-indicator">USD</span></div>
             {loading && !portfolio ? <div className="skeleton value-skeleton" /> : <div className="portfolio-value">{portfolio ? usdDisplay(portfolio.totalUsd) : "—"}</div>}
-            <div className="value-meta"><span className="meta-dot" />{portfolio?.hasIncompleteData ? "Portfolio value is incomplete" : "Indicative reference valuation"}</div>
+            <div className="value-meta">{portfolio?.hasIncompleteData ? "Portfolio value is incomplete" : "Indicative reference valuation"}</div>
             <div className="value-footer"><span>Active wallet</span><strong>{shortAddress(activeWallet?.address || "")}</strong></div>
           </div>
           <div className="allocation-card">
@@ -266,8 +266,8 @@ function App() {
           <div className="section-heading"><div><div className="card-label">SUPPORTED ASSETS</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} ASSETS</span></div>
           <div className="holdings-table">
             <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
-            {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map((holding, index) => <div className="holding-row" key={holding.asset.id}>
-              <div className="asset-cell"><div className={`token-icon color-${index % 4}`}>{holding.asset.symbol.slice(0, 1)}</div><div><strong>{holding.asset.name}</strong><small>{holding.asset.symbol}</small></div></div>
+            {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map(holding => <div className="holding-row" key={holding.asset.id}>
+              <div className="asset-cell"><AssetIcon symbol={holding.asset.symbol} /><div><strong>{holding.asset.name}</strong><small>{holding.asset.symbol}</small></div></div>
               <div className="table-price">{holding.priceUsd ? usdDisplay(holding.priceUsd) : "Unavailable"}</div>
               <div className="table-balance">{holding.balance} <span>{holding.asset.symbol}</span></div>
               <div className="table-value">{holding.valueUsd ? usdDisplay(holding.valueUsd) : "—"}</div>
@@ -279,7 +279,7 @@ function App() {
           {failedChecks.length > 0 && <details className="diagnostics"><summary>Asset verification details ({failedChecks.length})</summary>{failedChecks.map(check => <p key={check.assetId}>{ASSETS.find(asset => asset.id === check.assetId)?.symbol}: {check.reason}</p>)}</details>}
           <div className="holdings-footer"><span>Last updated {portfolio ? formatTime(portfolio.updatedAt) : "—"}</span><span>{checkingAssets ? "Verifying token contracts…" : `${activeChecks.length + 1} assets verified`}</span></div>
         </section>
-        <footer className="dashboard-footer"><span>TRARC · ARC TESTNET</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a><span>Read-only portfolio tracking</span></footer>
+        <footer className="dashboard-footer"><span>TRARC</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a><span>Read-only portfolio tracking</span></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
@@ -290,6 +290,15 @@ function App() {
       </section></div>}
     </div></AppShell>} />
   </Routes>;
+}
+
+
+function AssetIcon({ symbol }: { symbol: string }) {
+  const [failed, setFailed] = useState(false);
+  const coinId = symbol === "USDT" ? "tether" : symbol === "EURC" ? "euro-coin" : "usd-coin";
+  return <div className="token-icon" role="img" aria-label={`${symbol} token logo`}>
+    {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
+  </div>;
 }
 
 function AllocationChart({ holdings }: { holdings: Portfolio["holdings"] }) {
