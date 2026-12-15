@@ -52,7 +52,7 @@ The live RPC verification command checks chain ID, contract bytecode, token symb
 The added assets are sourced from issuer documentation and Arc Testnet contract/transfer records. The live RPC verification command independently checks every configured ERC-20 against chain ID 5042002. Asset presence does not imply redemption eligibility, liquidity, or a reliable market price.
 
 ## Pricing
-USDC, USDT and WUSDC retain their existing $1 reference price. EURC retains the EUR/USD reference rate from Frankfurter. CoinPaprika supplies USD market prices, 24-hour changes and available logos for cirBTC, AUDF, MXNB and QCAD using explicit CoinPaprika IDs; ticker-only matching is not used. USYC and GBPA remain unpriced because a verified CoinPaprika identity could not be established. CoinPaprika responses are cached for ten minutes. Missing prices are never replaced with zero or an assumed peg.
+USDC, USDT and WUSDC retain their existing $1 reference price. EURC retains the EUR/USD reference rate from Frankfurter. CoinPaprika supplies USD market prices, 24-hour changes and available logos for cirBTC, AUDF, MXNB and QCAD using explicit CoinPaprika IDs. USYC and GBPA are resolved through CoinPaprika search using exact asset-name and symbol matches; ambiguous or missing matches remain unpriced. Resolved ticker IDs are checked against the returned ID, and logos are accepted only when provider metadata matches the configured identity. CoinPaprika responses are cached for ten minutes. Missing prices are never replaced with zero or an assumed peg.
 
 ## Scope
 No wallet authorization, signing, transfers, backend, database, NFTs, DeFi, transaction history or multi-chain support.
