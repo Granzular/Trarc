@@ -36,7 +36,14 @@
 .lp-snapshot-refresh{font-size:21px;line-height:1}
 .lp-preview-head{position:relative;z-index:1}
 .lp-dashboard-frame-holdings{height:164px;background:transparent}
-.lp-dashboard-frame-holdings .lp-snapshot-dashboard{width:1180px;transform:scale(.225)}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard{width:420px;padding:0 18px 30px;transform:scale(.55)}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .holdings-head{display:none}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .holding-row{grid-template-columns:1fr auto;gap:6px 10px;padding:13px 14px;min-height:82px}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .asset-cell{grid-row:span 2}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .table-price{display:none}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .table-value{display:block;grid-column:2;grid-row:1}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .table-balance{grid-column:2;grid-row:2}
+.lp-dashboard-frame-holdings .lp-snapshot-dashboard .table-allocation{display:none}
 .lp-dashboard-frame-holdings .lp-snapshot-dashboard .main-content{padding-top:0}
 .lp-dashboard-frame-holdings .lp-snapshot-dashboard .holdings-section{margin-top:0}
 .lp-dashboard-frame-holdings .lp-snapshot-dashboard .section-heading{margin-bottom:13px}
@@ -53,5 +60,5 @@
  .lp-dashboard-frame-hero{height:360px}
  .lp-dashboard-frame .lp-snapshot-dashboard{transform:scale(.43)}
  .lp-dashboard-frame-holdings{height:132px}
- .lp-dashboard-frame-holdings .lp-snapshot-dashboard{transform:scale(.205)}
+ .lp-dashboard-frame-holdings .lp-snapshot-dashboard{transform:scale(.55)}
 }
