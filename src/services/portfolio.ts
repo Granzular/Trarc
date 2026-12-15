@@ -18,7 +18,7 @@ export function calculatePortfolio(
   const pricedTotal = priced.reduce((sum, holding) => sum + BigInt(holding.valueUsd!.replace(".", "")), 0n);
   const withAllocation = holdings.map(holding => {
     if (holding.valueUsd === null || pricedTotal === 0n) return holding;
-    const value = BigInt(holding.valueUsd.replace(".", "").padEnd(16, "0"));
+    const value = BigInt(holding.valueUsd.replace(".", ""));
     return { ...holding, allocation: Number((value * 1_000_000n) / pricedTotal) / 10_000 };
   });
   return {
