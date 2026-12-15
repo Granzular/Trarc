@@ -61,7 +61,7 @@ export async function getEurUsd(): Promise<string> {
   return value;
 }
 
-async function getCoinPaprikaData(): Promise<CoinPaprikaData> {
+async function fetchCoinPaprikaData(): Promise<CoinPaprikaData> {
   const cached = readCache<CoinPaprikaData>(COINPAPRIKA_CACHE_KEY);
   if (cached) return cached;
 
@@ -102,6 +102,17 @@ async function getCoinPaprikaData(): Promise<CoinPaprikaData> {
   const data = { prices, changes, logos };
   writeCache(COINPAPRIKA_CACHE_KEY, data);
   return data;
+}
+
+let coinPaprikaRequest: Promise<CoinPaprikaData> | null = null;
+
+function getCoinPaprikaData(): Promise<CoinPaprikaData> {
+  if (!coinPaprikaRequest) {
+    coinPaprikaRequest = fetchCoinPaprikaData().finally(() => {
+      coinPaprikaRequest = null;
+    });
+  }
+  return coinPaprikaRequest;
 }
 
 export async function getPrices(): Promise<{
