@@ -7,8 +7,10 @@ export function formatUnits(raw: bigint, decimals: number, maxFraction = 6): str
   const whole = value / base;
   const fraction = value % base;
   if (maxFraction <= 0 || fraction === 0n) return `${negative ? "-" : ""}${whole}`;
-  const fractionText = fraction.toString().padStart(decimals, "0").slice(0, maxFraction).replace(/0+$/, "");
-  if (!fractionText && fraction > 0n && maxFraction > 0) return `${negative ? "-" : ""}<0.${"0".repeat(maxFraction - 1)}1`;
+  const fullFraction = fraction.toString().padStart(decimals, "0");
+  const firstNonZero = fullFraction.search(/[1-9]/);
+  const precision = firstNonZero >= maxFraction ? decimals : maxFraction;
+  const fractionText = fullFraction.slice(0, precision).replace(/0+$/, "");
   return `${negative ? "-" : ""}${whole}${fractionText ? `.${fractionText}` : ""}`;
 }
 
@@ -37,5 +39,12 @@ export function scaledToNumber(value: bigint): number {
 }
 
 export function usdDisplay(value: string): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(value));
+  const negative = value.startsWith("-");
+  const unsigned = negative ? value.slice(1) : value;
+  const [wholePart, fractionPart = ""] = unsigned.split(".");
+  const scaled = BigInt(wholePart || "0") * PRICE_SCALE + BigInt((fractionPart + "00000000").slice(0, 8));
+  const cents = (scaled + 500_000n) / 1_000_000n;
+  const whole = (cents / 100n).toLocaleString("en-US");
+  const fraction = (cents % 100n).toString().padStart(2, "0");
+  return `${negative ? "-" : ""}${whole}.${fraction}`;
 }

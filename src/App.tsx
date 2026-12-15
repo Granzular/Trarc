@@ -41,6 +41,7 @@ function AppShell({ children }: { children: ReactNode }) {
 
 function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wallets: Wallet[] }) {
   const [address, setAddress] = useState("");
+  const [label, setLabel] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
     }
     setBusy(true);
     try {
-      onAdd(createWallet(candidate));
+      onAdd(createWallet(candidate, label.trim() || undefined));
       navigate("/", { replace: true });
     } catch {
       setError("The wallet could not be saved. Check browser storage permissions.");
@@ -76,10 +77,13 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
       <form onSubmit={submit} className="wallet-form">
         <label htmlFor="wallet-address">Wallet address</label>
         <div className="input-wrap"><WalletIcon size={18} /><input id="wallet-address" autoComplete="off" spellCheck={false} placeholder="0x..." value={address} onChange={event => setAddress(event.target.value)} /></div>
+        <label htmlFor="wallet-label">Wallet name <span className="optional">(optional)</span></label>
+        <div className="input-wrap"><input id="wallet-label" maxLength={32} placeholder="My wallet" value={label} onChange={event => setLabel(event.target.value)} /></div>
         {error && <div className="form-error"><AlertCircle size={15} />{error}</div>}
         <button className="button button-primary button-wide" type="submit" disabled={busy || !address.trim()}>{busy ? "Adding wallet…" : "Connect Wallet"}<ArrowDownLeft size={17} /></button>
       </form>
       <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
+      {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
     </section>
     <div className="entry-bottom"><span>BUILT FOR ARC</span><span>CHAIN ID 5042002</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">EXPLORER <ExternalLink size={11} /></a></div>
   </main></AppShell>;

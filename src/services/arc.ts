@@ -26,7 +26,8 @@ export async function verifyAssets(): Promise<ContractCheck[]> {
       ]);
       if (Number(decimals) !== asset.expectedDecimals) return { assetId: asset.id, enabled: false, reason: `Expected ${asset.expectedDecimals} decimals; contract returned ${decimals}.` };
       if (String(symbol).toUpperCase() !== asset.symbol) return { assetId: asset.id, enabled: false, reason: `Expected symbol ${asset.symbol}; contract returned ${symbol}.` };
-      if (!String(name).trim() || typeof sampleBalance !== "bigint") return { assetId: asset.id, enabled: false, reason: "Contract metadata or balanceOf validation failed." };
+      if (String(name).trim().toLowerCase() !== asset.name.toLowerCase()) return { assetId: asset.id, enabled: false, reason: `Expected token name ${asset.name}; contract returned ${name}.` };
+      if (typeof sampleBalance !== "bigint") return { assetId: asset.id, enabled: false, reason: "Contract balanceOf validation failed." };
       return { assetId: asset.id, enabled: true };
     } catch (error) {
       return { assetId: asset.id, enabled: false, reason: error instanceof Error ? error.message : "Contract verification failed." };
@@ -39,16 +40,18 @@ export async function fetchBalances(walletAddress: string, checks: ContractCheck
   if (!isAddress(walletAddress)) throw new Error("Invalid wallet address.");
   const enabled = new Set(checks.filter(check => check.enabled).map(check => check.assetId));
   const assets = ASSETS.filter(asset => asset.balanceType === "native" || enabled.has(asset.id));
+  const blockNumber = await arcClient.getBlockNumber();
   const results = await Promise.allSettled(assets.map(async asset => {
     let rawBalance: bigint;
     if (asset.balanceType === "native") {
-      rawBalance = await arcClient.getBalance({ address: walletAddress as Address });
+      rawBalance = await arcClient.getBalance({ address: walletAddress as Address, blockNumber });
     } else {
       rawBalance = await arcClient.readContract({
         address: asset.address as Address,
         abi: ERC20_ABI,
         functionName: "balanceOf",
         args: [walletAddress as Address],
+        blockNumber,
       });
     }
     return {
