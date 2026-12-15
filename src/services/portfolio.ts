@@ -13,9 +13,9 @@ export function calculatePortfolio(
     const value = multiplyBalanceByPrice(holding.rawBalance, holding.asset.decimals, priceUsd);
     return { ...holding, priceUsd, valueUsd: formatUsdScaled(value, 8), allocation: null };
   });
-  const total = holdings.reduce((sum, holding) => sum + (holding.valueUsd === null ? 0n : BigInt(holding.valueUsd.replace(".", "").padEnd(16, "0"))), 0n);
+  const total = holdings.reduce((sum, holding) => sum + (holding.valueUsd === null ? 0n : BigInt(holding.valueUsd.replace(".", ""))), 0n);
   const priced = holdings.filter(holding => holding.valueUsd !== null);
-  const pricedTotal = priced.reduce((sum, holding) => sum + BigInt(holding.valueUsd!.replace(".", "").padEnd(16, "0")), 0n);
+  const pricedTotal = priced.reduce((sum, holding) => sum + BigInt(holding.valueUsd!.replace(".", "")), 0n);
   const withAllocation = holdings.map(holding => {
     if (holding.valueUsd === null || pricedTotal === 0n) return holding;
     const value = BigInt(holding.valueUsd.replace(".", "").padEnd(16, "0"));
