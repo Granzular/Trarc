@@ -34,7 +34,7 @@ npm run build
 
 ## Configured Arc Testnet assets
 
-The live RPC verification command checks chain ID, contract bytecode, token symbol, decimals, token-name metadata and `balanceOf` behavior. ERC-20 assets are disabled at runtime if contract verification fails.
+The live RPC verification command checks chain ID, contract bytecode, token symbol, decimals, token-name metadata and `balanceOf` behavior. Contract checks and wallet balance reads are throttled and retry transient RPC rate limits. ERC-20 assets are disabled at runtime if contract verification fails.
 
 | Asset | Balance source | Contract | Decimals | Valuation |
 |---|---|---|---:|---|
@@ -42,17 +42,17 @@ The live RPC verification command checks chain ID, contract bytecode, token symb
 | EURC | ERC-20 | `0x89b50855aa3be2f677cd6303cec089b5f319d72a` | 6 | EUR/USD reference |
 | USDT | ERC-20 | `0x175cdb1d338945f0d851a741ccf787d343e57952` | 18 | $1 reference |
 | WUSDC | ERC-20 | `0x911b4000d3422f482f4062a913885f7b035382df` | 18 | $1 reference |
-| USYC | ERC-20 | `0xe9185f0c5f296ed1797aae4238d26ccabeadb86c` | 6 | Unpriced pending price-source review |
-| cirBTC | ERC-20 | `0xf0c4a4ce82a5746abaad9425360ab04fbba432bf` | 8 | Unpriced pending price-source review |
-| AUDF | ERC-20 | `0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b` | 6 | Unpriced pending price-source review |
-| MXNB | ERC-20 | `0x836f73fbc370a9329ba4957e47912dfdba6ba461` | 6 | Unpriced pending price-source review |
-| QCAD | ERC-20 | `0x23d7cffd0876f3abb6b074287ba2aeefbc83825d` | 6 | Unpriced pending price-source review |
-| GBPA | ERC-20 | `0xa42e82b5d25e84d107cd8549ca432ef489cbad32` | 6 | Unpriced pending price-source review |
+| USYC | ERC-20 | `0xe9185f0c5f296ed1797aae4238d26ccabeadb86c` | 6 | Unpriced; no verified CoinPaprika listing ID |
+| cirBTC | ERC-20 | `0xf0c4a4ce82a5746abaad9425360ab04fbba432bf` | 8 | CoinPaprika market price |
+| AUDF | ERC-20 | `0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b` | 6 | CoinPaprika market price |
+| MXNB | ERC-20 | `0x836f73fbc370a9329ba4957e47912dfdba6ba461` | 6 | CoinPaprika market price |
+| QCAD | ERC-20 | `0x23d7cffd0876f3abb6b074287ba2aeefbc83825d` | 6 | CoinPaprika market price |
+| GBPA | ERC-20 | `0xa42e82b5d25e84d107cd8549ca432ef489cbad32` | 6 | Unpriced; no verified CoinPaprika listing ID |
 
 The added assets are sourced from issuer documentation and Arc Testnet contract/transfer records. The live RPC verification command independently checks every configured ERC-20 against chain ID 5042002. Asset presence does not imply redemption eligibility, liquidity, or a reliable market price.
 
 ## Pricing
-USDC, USDT and WUSDC retain their existing $1 reference price. EURC retains the EUR/USD reference rate from Frankfurter. New assets are deliberately shown as unpriced until their appropriate valuation sources and methodology are reviewed; no assumed $1 peg or zero value is applied. Twenty-four-hour market movement indicators remain a separate data source.
+USDC, USDT and WUSDC retain their existing $1 reference price. EURC retains the EUR/USD reference rate from Frankfurter. CoinPaprika supplies USD market prices, 24-hour changes and available logos for cirBTC, AUDF, MXNB and QCAD using explicit CoinPaprika IDs; ticker-only matching is not used. USYC and GBPA remain unpriced because a verified CoinPaprika identity could not be established. CoinPaprika responses are cached for ten minutes. Missing prices are never replaced with zero or an assumed peg.
 
 ## Scope
 No wallet authorization, signing, transfers, backend, database, NFTs, DeFi, transaction history or multi-chain support.
