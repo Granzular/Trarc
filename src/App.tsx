@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Activity, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
@@ -35,7 +35,7 @@ function useWallets() {
   return { wallets, activeId: activeWallet?.id ?? null, activeWallet, update };
 }
 
-function AppShell({ children }: { children: React.ReactNode }) {
+function AppShell({ children }: { children: ReactNode }) {
   return <div className="app-shell"><div className="ambient ambient-one" /><div className="ambient ambient-two" />{children}</div>;
 }
 
@@ -45,7 +45,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
-  function submit(event: React.FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     const candidate = address.trim();
@@ -260,7 +260,7 @@ function App() {
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
         <div className="modal-heading"><div><div className="card-label">WALLET MANAGEMENT</div><h2>Manage wallets</h2></div><button className="icon-button" onClick={() => setManagement(false)} aria-label="Close"><X size={18} /></button></div>
-        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setManagement(false); setWalletMenu(false); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => { if (window.confirm("Remove this saved wallet from Trarc?")) removeWallet(wallet); }} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
+        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => { if (window.confirm("Remove this saved wallet from Trarc?")) removeWallet(wallet); }} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
         {renameTarget && <form className="rename-form" onSubmit={event => { event.preventDefault(); const target = wallets.find(wallet => wallet.id === renameTarget); if (target) renameWallet(target); setRenameTarget(null); }}><input value={renameValue} onChange={event => setRenameValue(event.target.value)} maxLength={32} aria-label="Wallet label" /><button className="button button-primary" type="submit">Save label</button><button className="text-action" type="button" onClick={() => setRenameTarget(null)}>Cancel</button></form>}
         <button className="button button-secondary button-wide" onClick={() => { setManagement(false); navigate("/add-wallet"); }}><Plus size={16} />Add another wallet</button>
       </section></div>}
