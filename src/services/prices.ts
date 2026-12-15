@@ -43,7 +43,7 @@ const MARKET_TICKER_URLS = {
   usdt: "https://api.coinpaprika.com/v1/tickers/usdt-tether?quotes=USD",
 };
 const MARKET_CACHE_KEY = "trarc.market-changes.v1";
-const MARKET_CACHE_TTL = 300_000;
+const MARKET_CACHE_TTL = 600_000;
 
 type MarketChangeCache = { values: Record<string, number | null>; fetchedAt: number };
 
@@ -70,9 +70,9 @@ export async function getMarketChanges(): Promise<Record<string, number | null>>
       return typeof change === "number" && Number.isFinite(change) ? change : null;
     };
     const [usdCoin, euroCoin, tether] = await Promise.all([
-      fetchChange(MARKET_TICKER_URLS.usdc),
-      fetchChange(MARKET_TICKER_URLS.eurc),
-      fetchChange(MARKET_TICKER_URLS.usdt),
+      fetchChange(MARKET_TICKER_URLS.usdc).catch(() => null),
+      fetchChange(MARKET_TICKER_URLS.eurc).catch(() => null),
+      fetchChange(MARKET_TICKER_URLS.usdt).catch(() => null),
     ]);
     const values = {
       "usdc-native": usdCoin,

@@ -316,7 +316,7 @@ function App() {
             })}
           </div>
         </section>
-        <footer className="dashboard-footer"><span>TRARC</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
+        <footer className="dashboard-footer"><span>TRARC</span><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Market data by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
