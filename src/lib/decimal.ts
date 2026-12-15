@@ -31,7 +31,7 @@ export function formatUsdScaled(value: bigint, fractionDigits = 2): string {
   const base = 10n ** BigInt(fractionDigits);
   const whole = rounded / base;
   const fraction = (rounded % base).toString().padStart(fractionDigits, "0");
-  return `${negative ? "-$" : "$"}${whole}.${fraction}`;
+  return `${negative ? "-" : ""}${whole}.${fraction}`;
 }
 
 export function scaledToNumber(value: bigint): number {
