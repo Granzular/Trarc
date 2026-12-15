@@ -9,7 +9,7 @@ const chain = defineChain({
 });
 const client = createPublicClient({
   chain,
-  transport: http("https://rpc.testnet.arc.io", { timeout: 15_000, retryCount: 1 }),
+  transport: http("https://rpc.testnet.arc.io", { timeout: 15_000, retryCount: 0 }),
 });
 const abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
@@ -30,24 +30,40 @@ const assets = [
   { symbol: "GBPA", address: "0xa42e82b5d25e84d107cd8549ca432ef489cbad32", decimals: 6 },
 ];
 
-const chainId = await client.getChainId();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function withRetry(operation, label) {
+  let lastError;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/429|rate limit|too many requests|request exceeds defined limit/i.test(message) || attempt === 3) throw error;
+      const delay = 1000 * (2 ** attempt);
+      console.warn(`RPC rate limited during ${label}; retrying in ${delay}ms.`);
+      await sleep(delay);
+    }
+  }
+  throw lastError;
+}
+
+const chainId = await withRetry(() => client.getChainId(), "chain ID");
 console.log(`Arc RPC chain ID: ${chainId}`);
 if (chainId !== 5042002) throw new Error(`Expected chain ID 5042002, received ${chainId}.`);
 
-const nativeBalance = await client.getBalance({ address: zeroAddress });
+const nativeBalance = await withRetry(() => client.getBalance({ address: zeroAddress }), "native USDC");
 console.log(`Native USDC RPC read: OK (zero address balance ${nativeBalance.toString()} base units)`);
 
 let failed = false;
 for (const asset of assets) {
   try {
-    const code = await client.getCode({ address: asset.address });
+    const code = await withRetry(() => client.getCode({ address: asset.address }), `${asset.symbol} bytecode`);
     if (!code || code === "0x") throw new Error("No contract bytecode at configured address.");
-    const [decimals, symbol, name, sampleBalance] = await Promise.all([
-      client.readContract({ address: asset.address, abi, functionName: "decimals" }),
-      client.readContract({ address: asset.address, abi, functionName: "symbol" }),
-      client.readContract({ address: asset.address, abi, functionName: "name" }),
-      client.readContract({ address: asset.address, abi, functionName: "balanceOf", args: [zeroAddress] }),
-    ]);
+    const decimals = await withRetry(() => client.readContract({ address: asset.address, abi, functionName: "decimals" }), `${asset.symbol} decimals`);
+    const symbol = await withRetry(() => client.readContract({ address: asset.address, abi, functionName: "symbol" }), `${asset.symbol} symbol`);
+    const name = await withRetry(() => client.readContract({ address: asset.address, abi, functionName: "name" }), `${asset.symbol} name`);
+    const sampleBalance = await withRetry(() => client.readContract({ address: asset.address, abi, functionName: "balanceOf", args: [zeroAddress] }), `${asset.symbol} balanceOf`);
     const problems = [];
     if (Number(decimals) !== asset.decimals) problems.push(`decimals expected ${asset.decimals}, got ${decimals}`);
     if (String(symbol).toUpperCase() !== asset.symbol.toUpperCase()) problems.push(`symbol expected ${asset.symbol}, got ${symbol}`);
@@ -59,5 +75,6 @@ for (const asset of assets) {
     failed = true;
     console.error(`FAIL ${asset.symbol}: ${error instanceof Error ? error.message : String(error)}`);
   }
+  await sleep(500);
 }
 if (failed) process.exitCode = 1;
