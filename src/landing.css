@@ -55,3 +55,8 @@
  .lp-holdings-snapshot{height:190px}
  .lp-dashboard-frame-holdings .lp-snapshot-dashboard{transform:scale(.64)}
 }
+
+@media(max-width:600px){
+ .lp-dashboard-frame-hero .lp-snapshot-dashboard{width:820px;transform:scale(.39)}
+ .lp-dashboard-frame-holdings .lp-snapshot-dashboard{width:480px;transform:scale(.64)}
+}
