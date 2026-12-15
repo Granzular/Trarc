@@ -1,0 +1,314 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { Activity, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { isAddress } from "viem";
+import { ASSETS, EXPLORER_URL } from "./config";
+import type { Portfolio, Wallet } from "./types";
+import { createWallet, loadActiveWalletId, loadWallets, normalizeAddress, saveActiveWalletId, saveWallets } from "./lib/wallets";
+import { fetchBalances, verifyAssets, verifyNetwork, type ContractCheck } from "./services/arc";
+import { getPrices } from "./services/prices";
+import { calculatePortfolio } from "./services/portfolio";
+import { usdDisplay } from "./lib/decimal";
+
+function useWallets() {
+  const [wallets, setWallets] = useState<Wallet[]>(() => loadWallets());
+  const [activeId, setActiveId] = useState<string | null>(() => loadActiveWalletId());
+  const activeWallet = wallets.find(wallet => wallet.id === activeId) ?? wallets[0] ?? null;
+
+  useEffect(() => {
+    if (wallets.length && (!activeId || !wallets.some(wallet => wallet.id === activeId))) {
+      setActiveId(wallets[0].id);
+      saveActiveWalletId(wallets[0].id);
+    }
+    if (!wallets.length && activeId) {
+      setActiveId(null);
+      saveActiveWalletId(null);
+    }
+  }, [wallets, activeId]);
+
+  const update = (next: Wallet[], nextActive: string | null) => {
+    saveWallets(next);
+    saveActiveWalletId(nextActive);
+    setWallets(next);
+    setActiveId(nextActive);
+  };
+  return { wallets, activeId: activeWallet?.id ?? null, activeWallet, update };
+}
+
+function AppShell({ children }: { children: ReactNode }) {
+  return <div className="app-shell"><div className="ambient ambient-one" /><div className="ambient ambient-two" />{children}</div>;
+}
+
+function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wallets: Wallet[] }) {
+  const [address, setAddress] = useState("");
+  const [label, setLabel] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    const candidate = address.trim();
+    if (!isAddress(candidate)) {
+      setError("Enter a valid EVM wallet address.");
+      return;
+    }
+    if (wallets.some(wallet => normalizeAddress(wallet.address) === normalizeAddress(candidate))) {
+      setError("This wallet is already saved. Select it from your wallet list.");
+      return;
+    }
+    setBusy(true);
+    try {
+      onAdd(createWallet(candidate, label.trim() || undefined));
+      navigate("/", { replace: true });
+    } catch {
+      setError("The wallet could not be saved. Check browser storage permissions.");
+      setBusy(false);
+    }
+  }
+
+  return <AppShell><main className="entry-layout">
+    <div className="entry-brand"><div className="brand-mark"><Activity size={22} strokeWidth={2.5} /></div><span>trarc</span><span className="brand-network">ARC TESTNET</span></div>
+    <section className="entry-card">
+      <div className="eyebrow"><ShieldCheck size={14} /> READ-ONLY PORTFOLIO TRACKING</div>
+      <h1>Track your<br /><span>Arc portfolio.</span></h1>
+      <p className="entry-copy">Add a public wallet address to see its supported assets and balances on Arc Testnet.</p>
+      <form onSubmit={submit} className="wallet-form">
+        <label htmlFor="wallet-address">Wallet address</label>
+        <div className="input-wrap"><WalletIcon size={18} /><input id="wallet-address" autoComplete="off" spellCheck={false} placeholder="0x..." value={address} onChange={event => setAddress(event.target.value)} /></div>
+        <label htmlFor="wallet-label">Wallet name <span className="optional">(optional)</span></label>
+        <div className="input-wrap"><input id="wallet-label" maxLength={32} placeholder="My wallet" value={label} onChange={event => setLabel(event.target.value)} /></div>
+        {error && <div className="form-error"><AlertCircle size={15} />{error}</div>}
+        <button className="button button-primary button-wide" type="submit" disabled={busy || !address.trim()}>{busy ? "Adding wallet…" : "Connect Wallet"}<ArrowDownLeft size={17} /></button>
+      </form>
+      <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
+      {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
+    </section>
+    <div className="entry-bottom"><span>BUILT FOR ARC</span><span>CHAIN ID 5042002</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">EXPLORER <ExternalLink size={11} /></a></div>
+  </main></AppShell>;
+}
+
+function App() {
+  const { wallets, activeWallet, activeId, update } = useWallets();
+  const navigate = useNavigate();
+  const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+  const [contractChecks, setContractChecks] = useState<ContractCheck[]>([]);
+  const [walletMenu, setWalletMenu] = useState(false);
+  const [management, setManagement] = useState(false);
+  const [renameValue, setRenameValue] = useState("");
+  const [checkingAssets, setCheckingAssets] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const requestId = useRef(0);
+  const inFlight = useRef<{ walletId: string; request: number } | null>(null);
+  const activeWalletRef = useRef(activeWallet);
+  activeWalletRef.current = activeWallet;
+  const contractChecksRef = useRef(contractChecks);
+  contractChecksRef.current = contractChecks;
+  const lastWalletId = useRef<string | null>(null);
+
+  const refresh = useCallback(async (force = false) => {
+    const wallet = activeWalletRef.current;
+    if (!wallet) return;
+    const walletId = wallet.id;
+    if (inFlight.current?.walletId === walletId) return;
+    const request = ++requestId.current;
+    inFlight.current = { walletId, request };
+    setLoading(true);
+    setRefreshError("");
+    try {
+      await verifyNetwork();
+      let checks = contractChecksRef.current;
+      if (checks.length === 0 || force) {
+        setCheckingAssets(true);
+        checks = await verifyAssets();
+        if (request !== requestId.current) return;
+        contractChecksRef.current = checks;
+        setContractChecks(checks);
+        setCheckingAssets(false);
+      }
+      const [balanceResult, priceResult] = await Promise.all([
+        fetchBalances(wallet.address, checks),
+        getPrices(),
+      ]);
+      if (request !== requestId.current || walletId !== activeId) return;
+      const calculated = calculatePortfolio(balanceResult.holdings, priceResult.eurUsd);
+      const errors = [...balanceResult.errors, ...(priceResult.error ? [`EURC price unavailable: ${priceResult.error}`] : [])];
+      setPortfolio({
+        ...calculated,
+        hasUnpricedAssets: calculated.hasUnpricedAssets,
+        hasIncompleteData: calculated.hasUnpricedAssets || errors.length > 0,
+        errors,
+        updatedAt: Date.now(),
+      });
+      if (!balanceResult.holdings.length) setRefreshError("No asset balances could be retrieved.");
+    } catch (error) {
+      if (request !== requestId.current) return;
+      setRefreshError(error instanceof Error ? error.message : "Unable to load this portfolio.");
+    } finally {
+      if (inFlight.current?.request === request) inFlight.current = null;
+      if (request === requestId.current) {
+        setLoading(false);
+        setCheckingAssets(false);
+      }
+    }
+  }, [activeId]);
+
+  useEffect(() => {
+    if (!activeWallet) {
+      requestId.current++;
+      inFlight.current = null;
+      setPortfolio(null);
+      setLoading(false);
+      return;
+    }
+    if (lastWalletId.current !== activeWallet.id) {
+      lastWalletId.current = activeWallet.id;
+      setPortfolio(null);
+    }
+    void refresh();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 15_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      requestId.current++;
+    };
+  }, [activeWallet?.id, refresh]);
+
+  const nonZeroHoldings = useMemo(() => portfolio?.holdings.filter(holding => holding.rawBalance > 0n) ?? [], [portfolio]);
+  const activeChecks = contractChecks.filter(check => check.enabled);
+  const failedChecks = contractChecks.filter(check => !check.enabled);
+
+  function addWallet(wallet: Wallet) {
+    update([...wallets, wallet], wallet.id);
+  }
+
+  function switchWallet(wallet: Wallet) {
+    requestId.current++;
+    inFlight.current = null;
+    setPortfolio(null);
+    update(wallets, wallet.id);
+    setWalletMenu(false);
+    setManagement(false);
+  }
+
+  function removeWallet(wallet: Wallet) {
+    requestId.current++;
+    inFlight.current = null;
+    setPortfolio(null);
+    const remaining = wallets.filter(item => item.id !== wallet.id);
+    const nextActive = wallet.id === activeId ? remaining[0]?.id ?? null : activeId;
+    update(remaining, nextActive);
+    setManagement(false);
+    setWalletMenu(false);
+    if (!remaining.length) navigate("/add-wallet");
+  }
+
+  function renameWallet(wallet: Wallet) {
+    const label = renameValue.trim();
+    if (!label) return;
+    update(wallets.map(item => item.id === wallet.id ? { ...item, label } : item), activeId);
+    setRenameValue("");
+  }
+
+
+  if (!wallets.length) return <Routes><Route path="*" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} /></Routes>;
+
+  return <Routes>
+    <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
+    <Route path="*" element={<AppShell><div className="dashboard">
+      <header className="topbar">
+        <Link to="/" className="wordmark"><span className="brand-mark small"><Activity size={17} strokeWidth={2.5} /></span><span>trarc</span></Link>
+        <div className="topbar-right">
+          <div className="network-pill"><span className="live-dot" />Arc Testnet</div>
+          <div className="wallet-control">
+            <button className="wallet-trigger" onClick={() => setWalletMenu(value => !value)} aria-expanded={walletMenu}><span className="wallet-avatar"><WalletIcon size={16} /></span><span className="wallet-trigger-copy"><strong>{activeWallet?.label}</strong><small>{shortAddress(activeWallet?.address || "")}</small></span><ChevronDown size={15} /></button>
+            {walletMenu && <div className="wallet-menu">
+              <div className="menu-heading">YOUR WALLETS</div>
+              {wallets.map(wallet => <button key={wallet.id} className={wallet.id === activeId ? "wallet-option active" : "wallet-option"} onClick={() => switchWallet(wallet)}><span className="wallet-option-main"><strong>{wallet.label}</strong><small>{shortAddress(wallet.address)}</small></span>{wallet.id === activeId && <Check size={16} />}</button>)}
+              <div className="menu-divider" />
+              <button className="menu-action" onClick={() => { setWalletMenu(false); navigate("/add-wallet"); }}><Plus size={16} />Add wallet</button>
+              <button className="menu-action" onClick={() => { setWalletMenu(false); setManagement(true); }}><WalletIcon size={16} />Manage wallets</button>
+            </div>}
+          </div>
+          <button className="icon-button refresh-button" onClick={() => void refresh(true)} disabled={loading} aria-label="Refresh portfolio"><RefreshCw size={17} className={loading ? "spin" : ""} /></button>
+        </div>
+      </header>
+
+      <main className="main-content">
+        <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div><div className="chain-caption"><span className="live-dot" />CONNECTED TO ARC TESTNET</div></div>
+
+        {refreshError && <div className="notice notice-error"><AlertCircle size={17} /><span>{refreshError}</span><button onClick={() => void refresh(true)}>Retry</button></div>}
+
+        <section className="overview-grid">
+          <div className="value-card">
+            <div className="card-label">TOTAL PORTFOLIO VALUE <span className="value-indicator">USD</span></div>
+            {loading && !portfolio ? <div className="skeleton value-skeleton" /> : <div className="portfolio-value">{portfolio ? usdDisplay(portfolio.totalUsd) : "—"}</div>}
+            <div className="value-meta"><span className="meta-dot" />{portfolio?.hasIncompleteData ? "Portfolio value is incomplete" : "Indicative reference valuation"}</div>
+            <div className="value-footer"><span>Active wallet</span><strong>{shortAddress(activeWallet?.address || "")}</strong></div>
+          </div>
+          <div className="allocation-card">
+            <div className="card-topline"><div><div className="card-label">ASSET ALLOCATION</div><div className="card-subtitle">Share of priced holdings</div></div><div className="allocation-icon"><Activity size={17} /></div></div>
+            {loading && !portfolio ? <div className="skeleton chart-skeleton" /> : <AllocationChart holdings={nonZeroHoldings} />}
+            <div className="allocation-legend">{nonZeroHoldings.filter(item => item.valueUsd !== null).map((holding, index) => <div key={holding.asset.id}><span className={`legend-dot color-${index % 4}`} />{holding.asset.symbol}<strong>{holding.allocation?.toFixed(1) ?? "0.0"}%</strong></div>)}</div>
+          </div>
+        </section>
+
+        <section className="holdings-section">
+          <div className="section-heading"><div><div className="card-label">SUPPORTED ASSETS</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} ASSETS</span></div>
+          <div className="holdings-table">
+            <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
+            {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map((holding, index) => <div className="holding-row" key={holding.asset.id}>
+              <div className="asset-cell"><div className={`token-icon color-${index % 4}`}>{holding.asset.symbol.slice(0, 1)}</div><div><strong>{holding.asset.name}</strong><small>{holding.asset.symbol}</small></div></div>
+              <div className="table-price">{holding.priceUsd ? usdDisplay(holding.priceUsd) : "Unavailable"}</div>
+              <div className="table-balance">{holding.balance} <span>{holding.asset.symbol}</span></div>
+              <div className="table-value">{holding.valueUsd ? usdDisplay(holding.valueUsd) : "—"}</div>
+              <div className="table-allocation">{holding.allocation === null ? "—" : `${holding.allocation.toFixed(1)}%`}</div>
+            </div>) : <div className="empty-state"><div className="empty-icon"><WalletIcon size={21} /></div><strong>{loading ? "Loading holdings" : "No supported assets found"}</strong><span>Supported balances for this wallet will appear here.</span></div>}
+          </div>
+          {portfolio?.hasUnpricedAssets && <div className="notice notice-muted"><CircleHelp size={16} />Some non-zero assets have no available USD price and are excluded from allocation.</div>}
+          {portfolio?.errors.map(error => <div className="subtle-error" key={error}><AlertCircle size={13} />{error}</div>)}
+          {failedChecks.length > 0 && <details className="diagnostics"><summary>Asset verification details ({failedChecks.length})</summary>{failedChecks.map(check => <p key={check.assetId}>{ASSETS.find(asset => asset.id === check.assetId)?.symbol}: {check.reason}</p>)}</details>}
+          <div className="holdings-footer"><span>Last updated {portfolio ? formatTime(portfolio.updatedAt) : "—"}</span><span>{checkingAssets ? "Verifying token contracts…" : `${activeChecks.length + 1} assets verified`}</span></div>
+        </section>
+        <footer className="dashboard-footer"><span>TRARC · ARC TESTNET</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a><span>Read-only portfolio tracking</span></footer>
+      </main>
+
+      {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
+        <div className="modal-heading"><div><div className="card-label">WALLET MANAGEMENT</div><h2>Manage wallets</h2></div><button className="icon-button" onClick={() => setManagement(false)} aria-label="Close"><X size={18} /></button></div>
+        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => { if (window.confirm("Remove this saved wallet from Trarc?")) removeWallet(wallet); }} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
+        {renameTarget && <form className="rename-form" onSubmit={event => { event.preventDefault(); const target = wallets.find(wallet => wallet.id === renameTarget); if (target) renameWallet(target); setRenameTarget(null); }}><input value={renameValue} onChange={event => setRenameValue(event.target.value)} maxLength={32} aria-label="Wallet label" /><button className="button button-primary" type="submit">Save label</button><button className="text-action" type="button" onClick={() => setRenameTarget(null)}>Cancel</button></form>}
+        <button className="button button-secondary button-wide" onClick={() => { setManagement(false); navigate("/add-wallet"); }}><Plus size={16} />Add another wallet</button>
+      </section></div>}
+    </div></AppShell>} />
+  </Routes>;
+}
+
+function AllocationChart({ holdings }: { holdings: Portfolio["holdings"] }) {
+  const values = holdings.filter(item => item.allocation !== null && item.allocation > 0);
+  if (!values.length) return <div className="chart-empty">Allocation appears when priced assets are available.</div>;
+  let cursor = 0;
+  const stops = values.map((item, index) => {
+    const start = cursor;
+    cursor += item.allocation ?? 0;
+    return `var(--token-${index % 4}) ${start}% ${cursor}%`;
+  });
+  return <div className="chart-wrap"><div className="donut" style={{ background: `conic-gradient(${stops.join(", ")})` }}><div className="donut-hole"><strong>{values.length}</strong><span>ASSETS</span></div></div></div>;
+}
+
+function shortAddress(address: string) {
+  return address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "";
+}
+function formatTime(timestamp: number) {
+  return new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(timestamp);
+}
+
+export default App;
