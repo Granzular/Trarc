@@ -58,7 +58,7 @@ const snapshotHoldings = [
   { symbol: "USDT", name: "Tether", price: "$1.00", balance: "535.00", value: "$535.00", allocation: "13.7%", change: "+0.01%", tone: "positive", color: 2 }
 ];
 
-function SnapshotAssetIcon({ symbol, color }: { symbol: string; color: number }) {
+function SnapshotAssetIcon({ symbol }: { symbol: string }) {
   return <div className="token-icon lp-snapshot-token" aria-hidden="true"><span>{symbol === "USDC" ? "$" : symbol === "EURC" ? "€" : "₮"}</span></div>;
 }
 
@@ -68,7 +68,7 @@ function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
     <div className="holdings-table">
       <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
       {snapshotHoldings.map((holding) => <div className="holding-row" key={holding.symbol}>
-        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol} color={holding.color}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.change}</span></div></div></div>
+        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.change}</span></div></div></div>
         <div className="table-price">{holding.price}</div><div className="table-balance">{holding.balance} <span>{holding.symbol}</span></div>
         <div className="table-value">{holding.value}</div><div className="table-allocation">{holding.allocation}</div>
       </div>)}
