@@ -51,8 +51,51 @@ const features = [
   }
 ];
 
+
+const snapshotHoldings = [
+  { symbol: "USDC", name: "USD Coin", price: "$1.00", balance: "2,450.00", value: "$2,450.00", allocation: "62.8%", change: "+0.02%", tone: "positive", color: 0 },
+  { symbol: "EURC", name: "Euro Coin", price: "$1.08", balance: "850.00", value: "$918.00", allocation: "23.5%", change: "-0.14%", tone: "negative", color: 1 },
+  { symbol: "USDT", name: "Tether", price: "$1.00", balance: "535.00", value: "$535.00", allocation: "13.7%", change: "+0.01%", tone: "positive", color: 2 }
+];
+
+function SnapshotAssetIcon({ symbol, color }: { symbol: string; color: number }) {
+  return <div className="token-icon lp-snapshot-token" aria-hidden="true"><span>{symbol === "USDC" ? "$" : symbol === "EURC" ? "€" : "₮"}</span></div>;
+}
+
+function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
+  return <section className={`holdings-section lp-snapshot-holdings ${compact ? "lp-snapshot-holdings-compact" : ""}`}>
+    <div className="section-heading"><div><div className="card-label">PORTFOLIO</div><h2>Your holdings</h2></div><span className="asset-count">3 ASSETS</span></div>
+    <div className="holdings-table">
+      <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
+      {snapshotHoldings.map((holding) => <div className="holding-row" key={holding.symbol}>
+        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol} color={holding.color}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.change}</span></div></div></div>
+        <div className="table-price">{holding.price}</div><div className="table-balance">{holding.balance} <span>{holding.symbol}</span></div>
+        <div className="table-value">{holding.value}</div><div className="table-allocation">{holding.allocation}</div>
+      </div>)}
+    </div>
+    {!compact && <div className="holdings-footer"><span>Last updated 10:42:18</span></div>}
+  </section>;
+}
+
+function DashboardSnapshot() {
+  return <div className="lp-dashboard-frame lp-dashboard-frame-hero" aria-label="Trarc dashboard snapshot with illustrative portfolio data">
+    <div className="dashboard lp-snapshot-dashboard">
+      <header className="topbar"><span className="wordmark">trarc</span><div className="topbar-right"><div className="wallet-control"><div className="wallet-trigger"><span className="wallet-avatar"><Wallet size={16}/></span><span className="wallet-trigger-copy"><strong>Primary wallet</strong><small>0x71C…9A42</small></span><ChevronDown size={15}/></div></div><span className="icon-button"><span className="lp-snapshot-refresh">↻</span></span></div></header>
+      <main className="main-content">
+        <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div></div>
+        <section className="overview-grid">
+          <div className="value-card"><div className="card-label">TOTAL PORTFOLIO VALUE <span className="value-indicator">USD</span></div><div className="portfolio-value">$3,903.00</div><div className="value-footer"><span>Active wallet</span><strong>0x71C2…9A42</strong></div></div>
+          <div className="allocation-card"><div className="card-topline"><div className="card-label">ASSET ALLOCATION</div></div><div className="chart-wrap"><div className="donut lp-snapshot-donut"><div className="donut-hole"><strong>3</strong><span>ASSETS</span></div></div></div><div className="allocation-legend"><div><span className="legend-dot color-0"/>USDC<strong>62.8%</strong></div><div><span className="legend-dot color-1"/>EURC<strong>23.5%</strong></div><div><span className="legend-dot color-2"/>USDT<strong>13.7%</strong></div></div></div>
+        </section>
+        <SnapshotHoldings/>
+        <div className="lp-snapshot-disclaimer">Illustrative portfolio data · Interface snapshot</div>
+      </main>
+    </div>
+  </div>;
+}
+
 function FeatureVisual({ type }: { type: string }) {
-  if (type === "holdings") return <div className="lp-visual lp-holdings"><div className="lp-visual-top"><span>PORTFOLIO HOLDINGS</span><span>ARC TESTNET</span></div><div className="lp-visual-lines"><i/><i/><i/><i/></div><div className="lp-visual-foot">Balances · Reference values · Asset details</div></div>;
+  if (type === "holdings") return <div className="lp-visual lp-holdings lp-holdings-snapshot"><div className="lp-dashboard-frame lp-dashboard-frame-holdings"><div className="dashboard lp-snapshot-dashboard"><main className="main-content"><SnapshotHoldings compact/></main></div></div><span className="lp-holdings-disclaimer">Illustrative holdings</span></div>;
   if (type === "wallet") return <div className="lp-visual lp-wallet"><Wallet size={25}/><strong>Wallet overview</strong><span>Public address</span><code>0x••••••••••••••••</code><small>Saved in this browser</small></div>;
   if (type === "allocation") return <div className="lp-visual lp-allocation"><div className="lp-ring"/><span>Portfolio allocation<br/><small>Based on priced holdings</small></span></div>;
   if (type === "security") return <div className="lp-visual lp-security"><ShieldCheck size={38}/><strong>Read-only by design</strong><span>No approvals. No signing.</span></div>;
@@ -97,19 +140,7 @@ export default function LandingPage() {
             </div>
             <div className="lp-trust"><ShieldCheck size={16}/> Public address only. Your wallet stays yours.</div>
           </div>
-          <div className="lp-dashboard-preview" aria-label="Illustrative Trarc portfolio dashboard preview">
-            <div className="lp-preview-head"><strong><span className="lp-mark">T</span> trarc.app</strong><span>ARC TESTNET</span><small className="lp-sample-label">SAMPLE</small></div>
-            <div className="lp-preview-content lp-preview-dashboard">
-              <div className="lp-preview-chart">
-                <span className="lp-preview-caption">TOTAL PORTFOLIO VALUE</span>
-                <strong>Portfolio overview</strong>
-                <div className="lp-chart-area"><svg viewBox="0 0 640 150" role="img" aria-label="Illustrative portfolio value trend"><defs><linearGradient id="lp-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#1d4ed8" stopOpacity=".22"/><stop offset="100%" stopColor="#1d4ed8" stopOpacity="0"/></linearGradient></defs><path d="M0 118 C45 110 55 92 95 101 S150 75 190 86 S250 62 290 73 S350 45 390 58 S450 28 490 42 S560 16 640 20 L640 150 L0 150Z" fill="url(#lp-chart-fill)"/><path d="M0 118 C45 110 55 92 95 101 S150 75 190 86 S250 62 290 73 S350 45 390 58 S450 28 490 42 S560 16 640 20" fill="none" stroke="#1d4ed8" strokeWidth="3" strokeLinecap="round"/></svg></div>
-                <div className="lp-chart-axis"><span>30D AGO</span><span>15D AGO</span><span>NOW</span></div>
-              </div>
-              <div className="lp-preview-holdings"><span className="lp-preview-caption">SUPPORTED HOLDINGS</span>{ASSETS.slice(0,4).map(asset=><div className="lp-preview-row" key={asset.id}><span><b>{asset.symbol}</b><small>{asset.name}</small></span><small>{asset.balanceType === "native" ? "Native" : "Token"}</small></div>)}</div>
-              <p className="lp-preview-note">Illustrative interface preview. Actual balances depend on the selected address.</p>
-            </div>
-          </div>
+          <div className="lp-dashboard-preview"><div className="lp-preview-head"><strong><span className="lp-mark">T</span> trarc.app</strong><span>ARC TESTNET</span><small className="lp-sample-label">SAMPLE</small></div><DashboardSnapshot/></div>
         </div>
       </section>
 
