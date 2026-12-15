@@ -98,12 +98,15 @@ function App() {
   const [checkingAssets, setCheckingAssets] = useState(false);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const requestId = useRef(0);
+  const inFlight = useRef<{ walletId: string; request: number } | null>(null);
   const lastWalletId = useRef<string | null>(null);
 
   const refresh = useCallback(async (force = false) => {
     if (!activeWallet) return;
-    const request = ++requestId.current;
     const walletId = activeWallet.id;
+    if (inFlight.current?.walletId === walletId) return;
+    const request = ++requestId.current;
+    inFlight.current = { walletId, request };
     setLoading(true);
     setRefreshError("");
     try {
@@ -125,6 +128,7 @@ function App() {
       const errors = [...balanceResult.errors, ...(priceResult.error ? [`EURC price unavailable: ${priceResult.error}`] : [])];
       setPortfolio({
         ...calculated,
+        hasUnpricedAssets: calculated.hasUnpricedAssets || errors.length > 0,
         errors,
         updatedAt: Date.now(),
       });
@@ -136,6 +140,7 @@ function App() {
       if (request === requestId.current) {
         setLoading(false);
         setCheckingAssets(false);
+        if (inFlight.current?.request === request) inFlight.current = null;
       }
     }
   }, [activeWallet, activeId, contractChecks]);
@@ -174,12 +179,16 @@ function App() {
   }
 
   function switchWallet(wallet: Wallet) {
+    requestId.current++;
+    setPortfolio(null);
     update(wallets, wallet.id);
     setWalletMenu(false);
     setManagement(false);
   }
 
   function removeWallet(wallet: Wallet) {
+    requestId.current++;
+    setPortfolio(null);
     const remaining = wallets.filter(item => item.id !== wallet.id);
     const nextActive = wallet.id === activeId ? remaining[0]?.id ?? null : activeId;
     update(remaining, nextActive);
