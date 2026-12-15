@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import LandingPage from "./LandingPage";
 import { Coins, AlertCircle, ArrowDownLeft, ArrowDownRight, ArrowUpRight, Check, ChevronDown, Copy, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
@@ -75,7 +76,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
     setBusy(true);
     try {
       onAdd(createWallet(candidate, label.trim() || undefined));
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch {
       setError("The wallet could not be saved. Check browser storage permissions.");
       setBusy(false);
@@ -96,7 +97,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
         <button className="button button-primary button-wide" type="submit" disabled={busy || !address.trim()}>{busy ? "Adding wallet…" : "Add wallet"}<ArrowDownLeft size={17} /></button>
       </form>
       <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
-      {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
+      {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/dashboard")}>Back to portfolio</button>}
     </section>
     <div className="entry-bottom"><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
   </main></AppShell>;
@@ -244,11 +245,17 @@ function App() {
   }
 
 
-  if (!wallets.length) return <Routes><Route path="*" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} /></Routes>;
+  if (!wallets.length) return <Routes>
+    <Route path="/" element={<LandingPage />} />
+    <Route path="/dashboard" element={<Navigate to="/add-wallet" replace />} />
+    <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>;
 
   return <Routes>
+    <Route path="/" element={<LandingPage />} />
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
-    <Route path="*" element={<AppShell><div className="dashboard">
+    <Route path="/dashboard" element={<AppShell><div className="dashboard">
       <header className="topbar">
         <Link to="/" className="wordmark">trarc</Link>
         <div className="topbar-right">
@@ -339,6 +346,7 @@ function App() {
         </section>
       </div>}
     </div></AppShell>} />
+    <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
 }
 
