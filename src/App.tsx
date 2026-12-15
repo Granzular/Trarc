@@ -113,6 +113,7 @@ function App() {
   const [management, setManagement] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [marketChanges, setMarketChanges] = useState<Record<string, number | null>>({});
+  const [assetLogos, setAssetLogos] = useState<Record<string, string>>({});
   const [copiedWalletId, setCopiedWalletId] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [walletToRemove, setWalletToRemove] = useState<Wallet | null>(null);
@@ -149,7 +150,8 @@ function App() {
       ]);
       if (request !== requestId.current || walletId !== activeId) return;
       setMarketChanges(marketResult);
-      const calculated = calculatePortfolio(balanceResult.holdings, priceResult.eurUsd);
+      setAssetLogos(priceResult.assetLogos);
+      const calculated = calculatePortfolio(balanceResult.holdings, priceResult.eurUsd, priceResult.assetPrices);
       const errors = [...balanceResult.errors, ...(priceResult.error ? [`EURC price unavailable: ${priceResult.error}`] : [])];
       setPortfolio({
         ...calculated,
@@ -288,7 +290,7 @@ function App() {
           <div className="holdings-table">
             <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
             {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map(holding => <div className="holding-row" key={holding.asset.id}>
-              <div className="asset-cell"><AssetIcon symbol={holding.asset.symbol} /><div><strong>{holding.asset.name}</strong><div className="asset-meta"><small>{holding.asset.symbol}</small><AssetChange change={marketChanges[holding.asset.id]} /></div></div></div>
+              <div className="asset-cell"><AssetIcon symbol={holding.asset.symbol} logoUrl={assetLogos[holding.asset.id]} /><div><strong>{holding.asset.name}</strong><div className="asset-meta"><small>{holding.asset.symbol}</small><AssetChange change={marketChanges[holding.asset.id]} /></div></div></div>
               <div className="table-price">{holding.priceUsd ? usdDisplay(holding.priceUsd) : "Unavailable"}</div>
               <div className="table-balance">{holding.balance} <span>{holding.asset.symbol}</span></div>
               <div className="table-value">{holding.valueUsd ? usdDisplay(holding.valueUsd) : "—"}</div>
@@ -308,7 +310,7 @@ function App() {
               const unavailable = !holding;
               const price = holding?.priceUsd ?? (asset.referencePrice === "usd-one" ? "1.00000000" : null);
               return <div className="holding-row all-assets-row" key={asset.id}>
-                <div className="asset-cell"><AssetIcon symbol={asset.symbol} /><div><strong>{asset.name}</strong><div className="asset-meta"><small>{asset.symbol}</small><AssetChange change={marketChanges[asset.id]} /></div></div></div>
+                <div className="asset-cell"><AssetIcon symbol={asset.symbol} logoUrl={assetLogos[asset.id]} /><div><strong>{asset.name}</strong><div className="asset-meta"><small>{asset.symbol}</small><AssetChange change={marketChanges[asset.id]} /></div></div></div>
                 <div className="table-price">{price ? usdDisplay(price) : "Unavailable"}</div>
                 <div className="table-balance">{unavailable ? "Unavailable" : holding.balance} {!unavailable && <span>{asset.symbol}</span>}</div>
                 <div className="table-value">{unavailable || !holding.valueUsd ? "—" : usdDisplay(holding.valueUsd)}</div>
@@ -341,11 +343,13 @@ function App() {
 }
 
 
-function AssetIcon({ symbol }: { symbol: string }) {
+function AssetIcon({ symbol, logoUrl }: { symbol: string; logoUrl?: string }) {
   const [failed, setFailed] = useState(false);
-  const coinId = symbol === "USDT" ? "tether" : symbol === "EURC" ? "euro-coin" : "usd-coin";
+  const coinIds: Record<string, string> = { USDC: "usd-coin", WUSDC: "usd-coin", USDT: "tether", EURC: "euro-coin" };
+  const legacyCoinId = coinIds[symbol];
+  const src = logoUrl || (legacyCoinId ? `https://coin-logos.simplr.sh/images/${legacyCoinId}/standard.png` : null);
   return <div className="token-icon" role="img" aria-label={`${symbol} token logo`}>
-    {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
+    {src && !failed ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
   </div>;
 }
 

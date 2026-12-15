@@ -57,6 +57,47 @@ describe("portfolio calculations", () => {
     expect(result.hasUnpricedAssets).toBe(true);
   });
 
+  it("values newly supported assets using provider USD prices", () => {
+    const cirbtc: Asset = {
+      id: "cirbtc",
+      name: "Circle Wrapped Bitcoin",
+      symbol: "cirBTC",
+      address: "0xf0c4a4ce82a5746abaad9425360ab04fbba432bf",
+      decimals: 8,
+      expectedDecimals: 8,
+      balanceType: "erc20",
+      referencePrice: "unpriced",
+    };
+    const result = calculatePortfolio(
+      [holding(cirbtc, 2n * 10n ** 8n)],
+      null,
+      { cirbtc: "45000.000000000000" },
+    );
+
+    expect(result.holdings[0].priceUsd).toBe("45000.000000000000");
+    expect(result.holdings[0].valueUsd).toBe("90000.00000000");
+    expect(result.totalUsd).toBe("90000.00");
+    expect(result.hasUnpricedAssets).toBe(false);
+  });
+
+  it("does not assign a price when no provider price is available", () => {
+    const usyc: Asset = {
+      id: "usyc",
+      name: "US Yield Coin",
+      symbol: "USYC",
+      address: "0xe9185f0c5f296ed1797aae4238d26ccabeadb86c",
+      decimals: 6,
+      expectedDecimals: 6,
+      balanceType: "erc20",
+      referencePrice: "unpriced",
+    };
+    const result = calculatePortfolio([holding(usyc, 10n ** 6n)], null, {});
+
+    expect(result.holdings[0].priceUsd).toBeNull();
+    expect(result.holdings[0].valueUsd).toBeNull();
+    expect(result.hasUnpricedAssets).toBe(true);
+  });
+
   it("does not divide by zero for an empty portfolio", () => {
     const result = calculatePortfolio([], null);
     expect(result.totalUsd).toBe("0.00");

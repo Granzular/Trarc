@@ -4,11 +4,13 @@ import { formatUsdScaled, multiplyBalanceByPrice } from "../lib/decimal";
 export function calculatePortfolio(
   input: Holding[],
   eurUsd: string | null,
+  assetPrices: Record<string, string> = {},
 ): { holdings: Holding[]; totalUsd: string; pricedValueUsd: string; hasUnpricedAssets: boolean } {
   const holdings = input.map(holding => {
     let priceUsd: string | null = null;
     if (holding.asset.referencePrice === "usd-one") priceUsd = "1.00000000";
     if (holding.asset.referencePrice === "eur-usd") priceUsd = eurUsd;
+    if (holding.asset.referencePrice === "unpriced") priceUsd = assetPrices[holding.asset.id] ?? null;
     if (priceUsd === null) return { ...holding, priceUsd: null, valueUsd: null, allocation: null };
     const value = multiplyBalanceByPrice(holding.rawBalance, holding.asset.decimals, priceUsd);
     return { ...holding, priceUsd, valueUsd: formatUsdScaled(value, 8), allocation: null };
