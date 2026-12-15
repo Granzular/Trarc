@@ -19,5 +19,6 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run verify:arc
       - run: npm test
       - run: npm run build
