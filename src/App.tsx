@@ -84,7 +84,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
       <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
       {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
     </section>
-    <div className="entry-bottom"><span></span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
+    <div className="entry-bottom"><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
   </main></AppShell>;
 }
 

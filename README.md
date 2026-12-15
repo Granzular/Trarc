@@ -50,3 +50,8 @@ USDC, USDT and WUSDC use the configured $1 reference price. EURC is valued using
 
 ## Scope
 No wallet authorization, signing, transfers, backend, database, NFTs, DeFi, transaction history or multi-chain support.
+
+
+## UI conventions
+
+- Do not use native browser dialogs such as `alert()`, `confirm()`, or `prompt()` for user-facing interactions. Use accessible, styled in-app dialogs or modals instead, unless explicitly requested otherwise.

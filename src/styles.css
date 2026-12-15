@@ -39,7 +39,7 @@ a{color:inherit;text-decoration:none}
 .form-error{display:flex;align-items:center;gap:7px;color:#ff9da3;font-size:12px;margin-top:10px}
 .entry-foot{display:flex;gap:9px;align-items:center;color:#8999aa;font-size:11px;margin-top:23px}
 .entry-foot svg{color:#91a7bc}
-.entry-bottom{width:100%;display:flex;align-items:center;justify-content:space-between;color:#65778a;font-size:9px;font-weight:700;letter-spacing:1px}
+.entry-bottom{width:100%;display:flex;align-items:center;justify-content:flex-end;color:#65778a;font-size:9px;font-weight:700;letter-spacing:1px}
 .entry-bottom a{display:flex;align-items:center;gap:5px;color:#91a8bf}
 .entry-back{margin-top:16px;border:0;background:transparent;color:#8fc4ff;font-size:12px}
 .entry-back:hover{text-decoration:underline}
