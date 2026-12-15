@@ -1,6 +1,7 @@
 const FX_URL = "https://api.frankfurter.dev/v2/rate/eur/usd";
 const FX_CACHE_KEY = "trarc.eurusd.v1";
 const CACHE_TTL = 600_000;
+const FX_CACHE_TTL = 60_000;
 const COINPAPRIKA_BASE = "https://api.coinpaprika.com/v1";
 
 // IDs are explicit provider identities, never inferred from ticker symbols.
@@ -20,12 +21,12 @@ type CoinPaprikaData = {
   logos: Record<string, string>;
 };
 
-function readCache<T>(key: string): T | null {
+function readCache<T>(key: string, ttl = CACHE_TTL): T | null {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Cache<T>;
-    return Date.now() - parsed.fetchedAt < CACHE_TTL ? parsed.value : null;
+    return Date.now() - parsed.fetchedAt < ttl ? parsed.value : null;
   } catch {
     return null;
   }
@@ -49,7 +50,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function getEurUsd(): Promise<string> {
-  const cached = readCache<string>(FX_CACHE_KEY);
+  const cached = readCache<string>(FX_CACHE_KEY, FX_CACHE_TTL);
   if (cached && Number(cached) > 0) return cached;
 
   const response = await fetch(FX_URL, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
@@ -79,16 +80,19 @@ async function fetchCoinPaprikaData(): Promise<CoinPaprikaData> {
       return { assetId, coinId, price: undefined, change: undefined };
     }
   }));
-  const logoResults = await Promise.all(entries.map(async ([assetId, coinId]) => {
+  const logoResults: Array<readonly [string, string | null]> = [];
+  for (const [assetId, coinId] of entries) {
     try {
       const metadata = await fetchJson<{ id?: string; logo?: string }>(`${COINPAPRIKA_BASE}/coins/${coinId}`);
-      if (metadata.id !== coinId) return [assetId, null] as const;
-      const logo = metadata.logo;
-      return [assetId, typeof logo === "string" && logo.startsWith("https://") ? logo : null] as const;
+      const logo = metadata.id === coinId && typeof metadata.logo === "string" && metadata.logo.startsWith("https://")
+        ? metadata.logo
+        : null;
+      logoResults.push([assetId, logo]);
     } catch {
-      return [assetId, null] as const;
+      logoResults.push([assetId, null]);
     }
-  }));
+    await new Promise(resolve => window.setTimeout(resolve, 150));
+  }
 
   const prices: Record<string, string> = {};
   const changes: Record<string, number | null> = {};
