@@ -39,7 +39,7 @@ a{color:inherit;text-decoration:none}
 .form-error{display:flex;align-items:center;gap:7px;color:#ff9da3;font-size:12px;margin-top:10px}
 .entry-foot{display:flex;gap:9px;align-items:center;color:#8999aa;font-size:11px;margin-top:23px}
 .entry-foot svg{color:#91a7bc}
-.entry-bottom{width:100%;display:flex;align-items:center;justify-content:space-between;color:#65778a;font-size:9px;font-weight:700;letter-spacing:1px}
+.entry-bottom{width:100%;display:flex;align-items:center;justify-content:flex-end;color:#65778a;font-size:9px;font-weight:700;letter-spacing:1px}
 .entry-bottom a{display:flex;align-items:center;gap:5px;color:#91a8bf}
 .entry-back{margin-top:16px;border:0;background:transparent;color:#8fc4ff;font-size:12px}
 .entry-back:hover{text-decoration:underline}
@@ -182,3 +182,25 @@ a{color:inherit;text-decoration:none}
  .entry-card h1{font-size:40px}.entry-bottom{gap:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.all-assets-section{margin-top:27px}
+.all-assets-head,.all-assets-row{grid-template-columns:1.5fr 1fr 1.25fr 1fr}
+.all-assets-row .table-price,.all-assets-row .table-balance,.all-assets-row .table-value{text-align:right}
+.button-danger{background:#8f343d;border-color:#a84a54;color:#fff}
+.button-danger:hover{background:#a63d48}
+.confirm-modal{width:min(100%,420px);background:#17222e;border:1px solid #3a4b5c;border-radius:17px;padding:26px;box-shadow:0 30px 90px #0009}
+.confirm-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#3b252c;color:#f18a91;margin-bottom:16px}
+.confirm-modal h2{font-size:21px;font-weight:650;letter-spacing:-.5px;margin:0 0 9px}
+.confirm-modal p{font-size:12px;line-height:1.7;color:#a8b6c4;margin:0}
+.confirm-modal p strong{color:#eaf1f8}
+.confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}
+.confirm-actions .button{margin:0}
+@media(max-width:760px){
+ .all-assets-head{display:none}
+ .all-assets-row{grid-template-columns:1fr auto;gap:6px 10px;padding:13px 14px;min-height:82px}
+ .all-assets-row .asset-cell{grid-row:span 2}
+ .all-assets-row .table-price{display:none}
+ .all-assets-row .table-value{display:block;grid-column:2;grid-row:1}
+ .all-assets-row .table-balance{grid-column:2;grid-row:2}
+ .confirm-modal{padding:22px}
+}

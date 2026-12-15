@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
-import { Activity, Coins, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { Coins, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
 import type { Portfolio, Wallet } from "./types";
@@ -71,7 +71,6 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   return <AppShell><main className="entry-layout">
     <div className="entry-brand"><span>trarc</span></div>
     <section className="entry-card">
-      <div className="eyebrow"><ShieldCheck size={14} /> READ-ONLY PORTFOLIO TRACKING</div>
       <h1>Track your<br /><span>Arc portfolio.</span></h1>
       <p className="entry-copy">Add a public wallet address to see its supported assets and balances.</p>
       <form onSubmit={submit} className="wallet-form">
@@ -85,7 +84,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
       <div className="entry-foot"><ShieldCheck size={15} /><span>No connection, signature or private key required.</span></div>
       {wallets.length > 0 && <button className="entry-back" type="button" onClick={() => navigate("/")}>Back to portfolio</button>}
     </section>
-    <div className="entry-bottom"><span>READ-ONLY PORTFOLIO TRACKING</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
+    <div className="entry-bottom"><a href={EXPLORER_URL} target="_blank" rel="noreferrer">BLOCK EXPLORER <ExternalLink size={11} /></a></div>
   </main></AppShell>;
 }
 
@@ -101,6 +100,7 @@ function App() {
   const [renameValue, setRenameValue] = useState("");
   const [checkingAssets, setCheckingAssets] = useState(false);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [walletToRemove, setWalletToRemove] = useState<Wallet | null>(null);
   const requestId = useRef(0);
   const inFlight = useRef<{ walletId: string; request: number } | null>(null);
   const activeWalletRef = useRef(activeWallet);
@@ -256,14 +256,14 @@ function App() {
             <div className="value-footer"><span>Active wallet</span><strong>{shortAddress(activeWallet?.address || "")}</strong></div>
           </div>
           <div className="allocation-card">
-            <div className="card-topline"><div><div className="card-label">ASSET ALLOCATION</div><div className="card-subtitle">Share of priced holdings</div></div><div className="allocation-icon"><Activity size={17} /></div></div>
+            <div className="card-topline"><div><div className="card-label">ASSET ALLOCATION</div><div className="card-subtitle">Share of priced holdings</div></div></div>
             {loading && !portfolio ? <div className="skeleton chart-skeleton" /> : <AllocationChart holdings={nonZeroHoldings} />}
             <div className="allocation-legend">{nonZeroHoldings.filter(item => item.valueUsd !== null).map((holding, index) => <div key={holding.asset.id}><span className={`legend-dot color-${index % 4}`} />{holding.asset.symbol}<strong>{holding.allocation?.toFixed(1) ?? "0.0"}%</strong></div>)}</div>
           </div>
         </section>
 
         <section className="holdings-section">
-          <div className="section-heading"><div><div className="card-label">SUPPORTED ASSETS</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} ASSETS</span></div>
+          <div className="section-heading"><div><div className="card-label">PORTFOLIO</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} ASSETS</span></div>
           <div className="holdings-table">
             <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
             {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map(holding => <div className="holding-row" key={holding.asset.id}>
@@ -279,15 +279,45 @@ function App() {
           {failedChecks.length > 0 && <details className="diagnostics"><summary>Asset verification details ({failedChecks.length})</summary>{failedChecks.map(check => <p key={check.assetId}>{ASSETS.find(asset => asset.id === check.assetId)?.symbol}: {check.reason}</p>)}</details>}
           <div className="holdings-footer"><span>Last updated {portfolio ? formatTime(portfolio.updatedAt) : "—"}</span><span>{checkingAssets ? "Verifying token contracts…" : `${activeChecks.length + 1} assets verified`}</span></div>
         </section>
+
+        <section className="holdings-section all-assets-section">
+          <div className="section-heading"><div><div className="card-label">ASSET CATALOG</div><h2>All assets</h2></div><span className="asset-count">{ASSETS.length} ASSETS</span></div>
+          <div className="holdings-table">
+            <div className="holdings-head all-assets-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span></div>
+            {!portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : ASSETS.map(asset => {
+              const holding = portfolio.holdings.find(item => item.asset.id === asset.id);
+              const unavailable = !holding;
+              const price = holding?.priceUsd ?? (asset.referencePrice === "usd-one" ? "1.00000000" : null);
+              return <div className="holding-row all-assets-row" key={asset.id}>
+                <div className="asset-cell"><AssetIcon symbol={asset.symbol} /><div><strong>{asset.name}</strong><small>{asset.symbol}</small></div></div>
+                <div className="table-price">{price ? usdDisplay(price) : "Unavailable"}</div>
+                <div className="table-balance">{unavailable ? "Unavailable" : holding.balance} {!unavailable && <span>{asset.symbol}</span>}</div>
+                <div className="table-value">{unavailable || !holding.valueUsd ? "—" : usdDisplay(holding.valueUsd)}</div>
+              </div>;
+            })}
+          </div>
+          <div className="holdings-footer"><span>Includes every asset configured in Trarc.</span><span>Unavailable means the balance could not be verified.</span></div>
+        </section>
         <footer className="dashboard-footer"><span>TRARC</span><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a><span>Read-only portfolio tracking</span></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
         <div className="modal-heading"><div><div className="card-label">WALLET MANAGEMENT</div><h2>Manage wallets</h2></div><button className="icon-button" onClick={() => setManagement(false)} aria-label="Close"><X size={18} /></button></div>
-        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => { if (window.confirm("Remove this saved wallet from Trarc?")) removeWallet(wallet); }} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
+        {wallets.map(wallet => <div className="manage-wallet" key={wallet.id}><div className="manage-wallet-info"><strong>{wallet.label}{wallet.id === activeId && <span className="active-tag">ACTIVE</span>}</strong><small>{shortAddress(wallet.address)}</small></div><div className="manage-actions"><button className="text-action" onClick={() => { setRenameValue(wallet.label); setRenameTarget(wallet.id); }}>Rename</button><button className="danger-action" onClick={() => setWalletToRemove(wallet)} aria-label={`Remove ${wallet.label}`}><Trash2 size={15} /></button></div></div>)}
         {renameTarget && <form className="rename-form" onSubmit={event => { event.preventDefault(); const target = wallets.find(wallet => wallet.id === renameTarget); if (target) renameWallet(target); setRenameTarget(null); }}><input value={renameValue} onChange={event => setRenameValue(event.target.value)} maxLength={32} aria-label="Wallet label" /><button className="button button-primary" type="submit">Save label</button><button className="text-action" type="button" onClick={() => setRenameTarget(null)}>Cancel</button></form>}
         <button className="button button-secondary button-wide" onClick={() => { setManagement(false); navigate("/add-wallet"); }}><Plus size={16} />Add another wallet</button>
       </section></div>}
+      {walletToRemove && <div className="modal-backdrop" onClick={() => setWalletToRemove(null)}>
+        <section className="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="remove-wallet-title" aria-describedby="remove-wallet-description" onClick={event => event.stopPropagation()}>
+          <div className="confirm-icon"><Trash2 size={19} /></div>
+          <h2 id="remove-wallet-title">Remove wallet?</h2>
+          <p id="remove-wallet-description">Remove <strong>{walletToRemove.label}</strong> from Trarc? This only removes the saved address from this browser. It does not affect the wallet itself.</p>
+          <div className="confirm-actions">
+            <button className="button button-secondary" onClick={() => setWalletToRemove(null)}>Cancel</button>
+            <button className="button button-danger" onClick={() => { const wallet = walletToRemove; setWalletToRemove(null); removeWallet(wallet); }}>Remove wallet</button>
+          </div>
+        </section>
+      </div>}
     </div></AppShell>} />
   </Routes>;
 }
