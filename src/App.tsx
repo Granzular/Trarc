@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { Activity, AlertCircle, ArrowDownLeft, ArrowLeft, Check, ChevronDown, CircleHelp, Copy, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { Activity, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
 import type { Portfolio, Wallet } from "./types";
@@ -95,8 +95,8 @@ function App() {
   const [walletMenu, setWalletMenu] = useState(false);
   const [management, setManagement] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const [copyState, setCopyState] = useState(false);
   const [checkingAssets, setCheckingAssets] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const requestId = useRef(0);
   const lastWalletId = useRef<string | null>(null);
 
@@ -195,12 +195,6 @@ function App() {
     setRenameValue("");
   }
 
-  async function copyAddress() {
-    if (!activeWallet) return;
-    await navigator.clipboard.writeText(activeWallet.address);
-    setCopyState(true);
-    window.setTimeout(() => setCopyState(false), 1400);
-  }
 
   if (!wallets.length) return <Routes><Route path="*" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} /></Routes>;
 
