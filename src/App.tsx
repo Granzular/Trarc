@@ -138,7 +138,8 @@ function App() {
       const errors = [...balanceResult.errors, ...(priceResult.error ? [`EURC price unavailable: ${priceResult.error}`] : [])];
       setPortfolio({
         ...calculated,
-        hasUnpricedAssets: calculated.hasUnpricedAssets || errors.length > 0,
+        hasUnpricedAssets: calculated.hasUnpricedAssets,
+        hasIncompleteData: calculated.hasUnpricedAssets || errors.length > 0,
         errors,
         updatedAt: Date.now(),
       });
@@ -251,7 +252,7 @@ function App() {
           <div className="value-card">
             <div className="card-label">TOTAL PORTFOLIO VALUE <span className="value-indicator">USD</span></div>
             {loading && !portfolio ? <div className="skeleton value-skeleton" /> : <div className="portfolio-value">{portfolio ? usdDisplay(portfolio.totalUsd) : "—"}</div>}
-            <div className="value-meta"><span className="meta-dot" />{portfolio?.hasUnpricedAssets ? "Some assets are not included in this valuation" : "Indicative reference valuation"}</div>
+            <div className="value-meta"><span className="meta-dot" />{portfolio?.hasIncompleteData ? "Portfolio value is incomplete" : "Indicative reference valuation"}</div>
             <div className="value-footer"><span>Active wallet</span><strong>{shortAddress(activeWallet?.address || "")}</strong></div>
           </div>
           <div className="allocation-card">
