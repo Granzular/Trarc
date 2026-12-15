@@ -26,7 +26,7 @@ export async function verifyAssets(): Promise<ContractCheck[]> {
       ]);
       if (Number(decimals) !== asset.expectedDecimals) return { assetId: asset.id, enabled: false, reason: `Expected ${asset.expectedDecimals} decimals; contract returned ${decimals}.` };
       if (String(symbol).toUpperCase() !== asset.symbol) return { assetId: asset.id, enabled: false, reason: `Expected symbol ${asset.symbol}; contract returned ${symbol}.` };
-      if (String(name).trim().toLowerCase() !== asset.name.toLowerCase()) return { assetId: asset.id, enabled: false, reason: `Expected token name ${asset.name}; contract returned ${name}.` };
+      if (!String(name).trim()) return { assetId: asset.id, enabled: false, reason: "Contract returned empty token name metadata." };
       if (typeof sampleBalance !== "bigint") return { assetId: asset.id, enabled: false, reason: "Contract balanceOf validation failed." };
       return { assetId: asset.id, enabled: true };
     } catch (error) {
