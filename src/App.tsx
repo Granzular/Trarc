@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
+import { Coins, AlertCircle, ArrowDownLeft, Check, ChevronDown, CircleHelp, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
 import { ASSETS, EXPLORER_URL } from "./config";
 import type { Portfolio, Wallet } from "./types";
@@ -296,8 +296,8 @@ function App() {
 function AssetIcon({ symbol }: { symbol: string }) {
   const [failed, setFailed] = useState(false);
   const coinId = symbol === "USDT" ? "tether" : symbol === "EURC" ? "euro-coin" : "usd-coin";
-  return <div className="token-icon" aria-label={symbol}>
-    {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <span>{symbol.slice(0, 1)}</span>}
+  return <div className="token-icon" role="img" aria-label={`${symbol} token logo`}>
+    {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
   </div>;
 }
 
