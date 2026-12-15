@@ -99,11 +99,16 @@ function App() {
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const requestId = useRef(0);
   const inFlight = useRef<{ walletId: string; request: number } | null>(null);
+  const activeWalletRef = useRef(activeWallet);
+  activeWalletRef.current = activeWallet;
+  const contractChecksRef = useRef(contractChecks);
+  contractChecksRef.current = contractChecks;
   const lastWalletId = useRef<string | null>(null);
 
   const refresh = useCallback(async (force = false) => {
-    if (!activeWallet) return;
-    const walletId = activeWallet.id;
+    const wallet = activeWalletRef.current;
+    if (!wallet) return;
+    const walletId = wallet.id;
     if (inFlight.current?.walletId === walletId) return;
     const request = ++requestId.current;
     inFlight.current = { walletId, request };
@@ -111,16 +116,17 @@ function App() {
     setRefreshError("");
     try {
       await verifyNetwork();
-      let checks = contractChecks;
+      let checks = contractChecksRef.current;
       if (checks.length === 0 || force) {
         setCheckingAssets(true);
         checks = await verifyAssets();
         if (request !== requestId.current) return;
+        contractChecksRef.current = checks;
         setContractChecks(checks);
         setCheckingAssets(false);
       }
       const [balanceResult, priceResult] = await Promise.all([
-        fetchBalances(activeWallet.address, checks),
+        fetchBalances(wallet.address, checks),
         getPrices(),
       ]);
       if (request !== requestId.current || walletId !== activeId) return;
@@ -137,18 +143,20 @@ function App() {
       if (request !== requestId.current) return;
       setRefreshError(error instanceof Error ? error.message : "Unable to load this portfolio.");
     } finally {
+      if (inFlight.current?.request === request) inFlight.current = null;
       if (request === requestId.current) {
         setLoading(false);
         setCheckingAssets(false);
-        if (inFlight.current?.request === request) inFlight.current = null;
       }
     }
-  }, [activeWallet, activeId, contractChecks]);
+  }, [activeId]);
 
   useEffect(() => {
     if (!activeWallet) {
       requestId.current++;
+      inFlight.current = null;
       setPortfolio(null);
+      setLoading(false);
       return;
     }
     if (lastWalletId.current !== activeWallet.id) {
@@ -180,6 +188,7 @@ function App() {
 
   function switchWallet(wallet: Wallet) {
     requestId.current++;
+    inFlight.current = null;
     setPortfolio(null);
     update(wallets, wallet.id);
     setWalletMenu(false);
@@ -188,6 +197,7 @@ function App() {
 
   function removeWallet(wallet: Wallet) {
     requestId.current++;
+    inFlight.current = null;
     setPortfolio(null);
     const remaining = wallets.filter(item => item.id !== wallet.id);
     const nextActive = wallet.id === activeId ? remaining[0]?.id ?? null : activeId;
