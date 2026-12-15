@@ -145,17 +145,18 @@ export async function getMarketChanges(): Promise<Record<string, number | null>>
   const cached = readCache<Record<string, number | null>>(MARKET_CACHE_KEY);
   if (cached) return cached;
 
-  const [coinPaprika, ...baseResults] = await Promise.all([
+  const baseRequests = Object.values(MARKET_TICKER_URLS).map(async url => {
+    try {
+      const data = await fetchJson<{ quotes?: { USD?: { percent_change_24h?: number } } }>(url);
+      const change = data.quotes?.USD?.percent_change_24h;
+      return typeof change === "number" && Number.isFinite(change) ? change : null;
+    } catch {
+      return null;
+    }
+  });
+  const [coinPaprika, baseResults] = await Promise.all([
     getCoinPaprikaData().catch(() => ({ prices: {}, changes: {}, logos: {} })),
-    ...Object.values(MARKET_TICKER_URLS).map(async url => {
-      try {
-        const data = await fetchJson<{ quotes?: { USD?: { percent_change_24h?: number } } }>(url);
-        const change = data.quotes?.USD?.percent_change_24h;
-        return typeof change === "number" && Number.isFinite(change) ? change : null;
-      } catch {
-        return null;
-      }
-    }),
+    Promise.all(baseRequests),
   ]);
   const values: Record<string, number | null> = {
     "usdc-native": baseResults[0],
