@@ -68,7 +68,7 @@ function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
     <div className="holdings-table">
       <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
       {snapshotHoldings.map((holding) => <div className="holding-row" key={holding.symbol}>
-        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.tone === "positive" ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/ >}{holding.change.replace(/[+-]/, "")}</span></div></div></div>
+        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.tone === "positive" ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/>}{holding.change.replace(/[+-]/, "")}</span></div></div></div>
         <div className="table-price">{holding.price}</div><div className="table-balance">{holding.balance} <span>{holding.symbol}</span></div>
         <div className="table-value">{holding.value}</div><div className="table-allocation">{holding.allocation}</div>
       </div>)}
