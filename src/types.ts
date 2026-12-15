@@ -31,6 +31,7 @@ export type Portfolio = {
   totalUsd: string;
   pricedValueUsd: string;
   hasUnpricedAssets: boolean;
+  hasIncompleteData: boolean;
   errors: string[];
   updatedAt: number;
 };
