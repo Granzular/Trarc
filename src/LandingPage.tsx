@@ -23,7 +23,7 @@ export default function LandingPage() {
         <Link to="/" className="landing-brand"><span className="landing-mark">T</span>trarc</Link>
         <nav className="landing-links"><a href="#overview">Overview</a><a href="#features">Features</a><a href="#assets">Assets</a><a href="#faq">FAQ</a></nav>
         <div className="landing-actions">
-          <Link className="landing-launch" to="/dashboard">Open dashboard <ArrowUpRight size={15}/></Link>
+          <Link className="landing-launch" to="/dashboard">Launch App <ArrowUpRight size={15}/></Link>
           <button className="landing-menu" type="button" onClick={() => setMenuOpen(value => !value)} aria-label="Toggle navigation" aria-expanded={menuOpen}><Menu size={19}/></button>
         </div>
       </div>
@@ -32,7 +32,7 @@ export default function LandingPage() {
         <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
         <a href="#assets" onClick={() => setMenuOpen(false)}>Assets</a>
         <a href="#faq" onClick={() => setMenuOpen(false)}>FAQ</a>
-        <Link to="/dashboard" onClick={() => setMenuOpen(false)}>Open dashboard <ArrowRight size={15}/></Link>
+        <Link to="/dashboard" onClick={() => setMenuOpen(false)}>Launch App <ArrowRight size={15}/></Link>
       </nav>}
     </header>
 
@@ -43,7 +43,7 @@ export default function LandingPage() {
           <h1>Your Arc portfolio.<br/><em>One clear view.</em></h1>
           <p>Track supported assets across your Arc Testnet wallets. Add a public address, view balances and portfolio allocation, and check reference market values — without connecting a wallet.</p>
           <div className="landing-hero-actions">
-            <Link to="/dashboard" className="landing-primary">Open dashboard <ArrowRight size={17}/></Link>
+            <Link to="/dashboard" className="landing-primary">Launch App <ArrowRight size={17}/></Link>
             <a href={EXPLORER_URL} target="_blank" rel="noreferrer" className="landing-explorer">Arc Testnet explorer <ExternalLink size={14}/></a>
           </div>
           <div className="landing-trust"><ShieldCheck size={16}/> Read-only by design. No signatures or private keys.</div>
@@ -132,7 +132,7 @@ export default function LandingPage() {
         <span className="landing-kicker">ARC TESTNET · READ-ONLY</span>
         <h2>Take a closer look<br/>at your portfolio.</h2>
         <p>Open the dashboard and add a public EVM wallet address to get started.</p>
-        <Link to="/dashboard" className="landing-primary">Open dashboard <ArrowRight size={17}/></Link>
+        <Link to="/dashboard" className="landing-primary">Launch App <ArrowRight size={17}/></Link>
       </section>
     </main>
 
