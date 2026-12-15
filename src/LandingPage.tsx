@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronDown, ExternalLink, Menu, ShieldCheck, Wallet, PieChart, Layers3, Eye } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ArrowDownRight, ChevronDown, ExternalLink, Menu, ShieldCheck, Wallet, PieChart, Layers3, Eye, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ASSETS, EXPLORER_URL } from "./config";
 import "./landing.css";
@@ -59,7 +59,7 @@ const snapshotHoldings = [
 ];
 
 function SnapshotAssetIcon({ symbol }: { symbol: string }) {
-  return <div className="token-icon lp-snapshot-token" aria-hidden="true"><span>{symbol === "USDC" ? "$" : symbol === "EURC" ? "€" : "₮"}</span></div>;
+  const logo = symbol === "USDC" ? "usd-coin" : symbol === "EURC" ? "euro-coin" : "tether";\n  return <div className="token-icon lp-snapshot-token" aria-hidden="true"><img src={`https://coin-logos.simplr.sh/images/${logo}/standard.png`} alt="" /></div>;
 }
 
 function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
@@ -68,7 +68,7 @@ function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
     <div className="holdings-table">
       <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
       {snapshotHoldings.map((holding) => <div className="holding-row" key={holding.symbol}>
-        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.change}</span></div></div></div>
+        <div className="asset-cell"><SnapshotAssetIcon symbol={holding.symbol}/><div><strong>{holding.name}</strong><div className="asset-meta"><small>{holding.symbol}</small><span className={`asset-change ${holding.tone}`}>{holding.tone === "positive" ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/ >}{holding.change.replace(/[+-]/, "")}</span></div></div></div>
         <div className="table-price">{holding.price}</div><div className="table-balance">{holding.balance} <span>{holding.symbol}</span></div>
         <div className="table-value">{holding.value}</div><div className="table-allocation">{holding.allocation}</div>
       </div>)}
@@ -80,7 +80,7 @@ function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
 function DashboardSnapshot() {
   return <div className="lp-dashboard-frame lp-dashboard-frame-hero" aria-label="Trarc dashboard snapshot with illustrative portfolio data">
     <div className="dashboard lp-snapshot-dashboard">
-      <header className="topbar"><span className="wordmark">trarc</span><div className="topbar-right"><div className="wallet-control"><div className="wallet-trigger"><span className="wallet-avatar"><Wallet size={16}/></span><span className="wallet-trigger-copy"><strong>Primary wallet</strong><small>0x71C…9A42</small></span><ChevronDown size={15}/></div></div><span className="icon-button"><span className="lp-snapshot-refresh">↻</span></span></div></header>
+      <header className="topbar"><span className="wordmark">trarc</span><div className="topbar-right"><div className="wallet-control"><div className="wallet-trigger"><span className="wallet-avatar"><Wallet size={16}/></span><span className="wallet-trigger-copy"><strong>Primary wallet</strong><small>0x71C…9A42</small></span><ChevronDown size={15}/></div></div><span className="icon-button"><RefreshCw size={17}/></span></div></header>
       <main className="main-content">
         <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div></div>
         <section className="overview-grid">
