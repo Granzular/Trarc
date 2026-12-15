@@ -4,7 +4,7 @@ import { formatUnits, formatUsdScaled, multiplyBalanceByPrice, parsePrice } from
 describe("decimal helpers", () => {
   it("formats token base units without floating point", () => {
     expect(formatUnits(1_234_567_890n, 6)).toBe("1234.56789");
-    expect(formatUnits(1n, 18, 8)).toBe("0.00000001");
+    expect(formatUnits(1n, 18, 8)).toBe("<0.00000001");
   });
 
   it("parses and multiplies USD prices using integer arithmetic", () => {
