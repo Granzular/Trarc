@@ -12,7 +12,7 @@ export type Asset = {
   address: `0x${string}` | null;
   decimals: number;
   balanceType: "native" | "erc20";
-  referencePrice: "usd-one" | "eur-usd";
+  referencePrice: "usd-one" | "eur-usd" | "unpriced";
   expectedDecimals: number;
 };
 

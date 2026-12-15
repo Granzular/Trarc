@@ -343,9 +343,10 @@ function App() {
 
 function AssetIcon({ symbol }: { symbol: string }) {
   const [failed, setFailed] = useState(false);
-  const coinId = symbol === "USDT" ? "tether" : symbol === "EURC" ? "euro-coin" : "usd-coin";
+  const coinIds: Record<string, string> = { USDC: "usd-coin", WUSDC: "usd-coin", USDT: "tether", EURC: "euro-coin", cirBTC: "bitcoin" };
+  const coinId = coinIds[symbol];
   return <div className="token-icon" role="img" aria-label={`${symbol} token logo`}>
-    {!failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
+    {coinId && !failed ? <img src={`https://coin-logos.simplr.sh/images/${coinId}/standard.png`} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Coins size={18} aria-hidden="true" />}
   </div>;
 }
 

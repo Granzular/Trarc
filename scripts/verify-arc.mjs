@@ -19,9 +19,15 @@ const abi = [
 ];
 const zeroAddress = "0x0000000000000000000000000000000000000000";
 const assets = [
-  { symbol: "EURC", address: "0x89b50855aa3be2f677cd6303cec089b5f319d72a", decimals: 6, name: "Euro Coin" },
-  { symbol: "USDT", address: "0x175cdb1d338945f0d851a741ccf787d343e57952", decimals: 18, name: "Tether USD" },
-  { symbol: "WUSDC", address: "0x911b4000d3422f482f4062a913885f7b035382df", decimals: 18, name: "Wrapped USDC" },
+  { symbol: "EURC", address: "0x89b50855aa3be2f677cd6303cec089b5f319d72a", decimals: 6 },
+  { symbol: "USDT", address: "0x175cdb1d338945f0d851a741ccf787d343e57952", decimals: 18 },
+  { symbol: "WUSDC", address: "0x911b4000d3422f482f4062a913885f7b035382df", decimals: 18 },
+  { symbol: "USYC", address: "0xe9185f0c5f296ed1797aae4238d26ccabeadb86c", decimals: 6 },
+  { symbol: "cirBTC", address: "0xf0c4a4ce82a5746abaad9425360ab04fbba432bf", decimals: 8 },
+  { symbol: "AUDF", address: "0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b", decimals: 6 },
+  { symbol: "MXNB", address: "0x836f73fbc370a9329ba4957e47912dfdba6ba461", decimals: 6 },
+  { symbol: "QCAD", address: "0x23d7cffd0876f3abb6b074287ba2aeefbc83825d", decimals: 6 },
+  { symbol: "GBPA", address: "0xa42e82b5d25e84d107cd8549ca432ef489cbad32", decimals: 6 },
 ];
 
 const chainId = await client.getChainId();
@@ -36,7 +42,7 @@ for (const asset of assets) {
   try {
     const code = await client.getCode({ address: asset.address });
     if (!code || code === "0x") throw new Error("No contract bytecode at configured address.");
-    const [decimals, symbol, name, balance] = await Promise.all([
+    const [decimals, symbol, name, sampleBalance] = await Promise.all([
       client.readContract({ address: asset.address, abi, functionName: "decimals" }),
       client.readContract({ address: asset.address, abi, functionName: "symbol" }),
       client.readContract({ address: asset.address, abi, functionName: "name" }),
@@ -44,9 +50,9 @@ for (const asset of assets) {
     ]);
     const problems = [];
     if (Number(decimals) !== asset.decimals) problems.push(`decimals expected ${asset.decimals}, got ${decimals}`);
-    if (String(symbol).toUpperCase() !== asset.symbol) problems.push(`symbol expected ${asset.symbol}, got ${symbol}`);
+    if (String(symbol).toUpperCase() !== asset.symbol.toUpperCase()) problems.push(`symbol expected ${asset.symbol}, got ${symbol}`);
     if (!String(name).trim()) problems.push("name metadata is empty");
-    if (typeof balance !== "bigint") problems.push("balanceOf did not return uint256");
+    if (typeof sampleBalance !== "bigint") problems.push("balanceOf did not return uint256");
     if (problems.length) throw new Error(problems.join("; "));
     console.log(`PASS ${asset.symbol}: ${asset.address} | on-chain name ${name} | ${symbol} | ${decimals} decimals | balanceOf OK`);
   } catch (error) {
