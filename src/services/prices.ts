@@ -36,3 +36,47 @@ export async function getPrices(): Promise<{ eurUsd: string | null; error?: stri
     return { eurUsd: null, error: error instanceof Error ? error.message : "Price retrieval failed." };
   }
 }
+
+const MARKET_CHANGE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=usd-coin,euro-coin,tether&vs_currencies=usd&include_24hr_change=true";
+const MARKET_CACHE_KEY = "trarc.market-changes.v1";
+const MARKET_CACHE_TTL = 60_000;
+
+type MarketChangeCache = { values: Record<string, number | null>; fetchedAt: number };
+
+export async function getMarketChanges(): Promise<Record<string, number | null>> {
+  try {
+    const cached = localStorage.getItem(MARKET_CACHE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached) as MarketChangeCache;
+      if (Date.now() - parsed.fetchedAt < MARKET_CACHE_TTL) return parsed.values;
+    }
+  } catch {
+    // Ignore invalid or unavailable cache.
+  }
+
+  try {
+    const response = await fetch(MARKET_CHANGE_URL, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status}.`);
+    const data = await response.json() as Record<string, { usd_24h_change?: number }>;
+    const validChange = (value: unknown): number | null =>
+      typeof value === "number" && Number.isFinite(value) ? value : null;
+    const usdCoin = validChange(data["usd-coin"]?.usd_24h_change);
+    const values = {
+      "usdc-native": usdCoin,
+      wusdc: usdCoin,
+      eurc: validChange(data["euro-coin"]?.usd_24h_change),
+      usdt: validChange(data.tether?.usd_24h_change),
+    };
+    try {
+      localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({ values, fetchedAt: Date.now() } satisfies MarketChangeCache));
+    } catch {
+      // Market data remains available for this session.
+    }
+    return values;
+  } catch {
+    return { "usdc-native": null, wusdc: null, eurc: null, usdt: null };
+  }
+}
