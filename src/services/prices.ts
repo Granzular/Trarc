@@ -37,9 +37,13 @@ export async function getPrices(): Promise<{ eurUsd: string | null; error?: stri
   }
 }
 
-const MARKET_CHANGE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=usd-coin,euro-coin,tether&vs_currencies=usd&include_24hr_change=true";
+const MARKET_TICKER_URLS = {
+  usdc: "https://api.coinpaprika.com/v1/tickers/usdc-usd-coin?quotes=USD",
+  eurc: "https://api.coinpaprika.com/v1/tickers/euroc-euro-coin?quotes=USD",
+  usdt: "https://api.coinpaprika.com/v1/tickers/usdt-tether?quotes=USD",
+};
 const MARKET_CACHE_KEY = "trarc.market-changes.v1";
-const MARKET_CACHE_TTL = 60_000;
+const MARKET_CACHE_TTL = 300_000;
 
 type MarketChangeCache = { values: Record<string, number | null>; fetchedAt: number };
 
@@ -55,20 +59,26 @@ export async function getMarketChanges(): Promise<Record<string, number | null>>
   }
 
   try {
-    const response = await fetch(MARKET_CHANGE_URL, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status}.`);
-    const data = await response.json() as Record<string, { usd_24h_change?: number }>;
-    const validChange = (value: unknown): number | null =>
-      typeof value === "number" && Number.isFinite(value) ? value : null;
-    const usdCoin = validChange(data["usd-coin"]?.usd_24h_change);
+    const fetchChange = async (url: string): Promise<number | null> => {
+      const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) throw new Error(`Market data provider returned HTTP ${response.status}.`);
+      const data = await response.json() as { quotes?: { USD?: { percent_change_24h?: number } } };
+      const change = data.quotes?.USD?.percent_change_24h;
+      return typeof change === "number" && Number.isFinite(change) ? change : null;
+    };
+    const [usdCoin, euroCoin, tether] = await Promise.all([
+      fetchChange(MARKET_TICKER_URLS.usdc),
+      fetchChange(MARKET_TICKER_URLS.eurc),
+      fetchChange(MARKET_TICKER_URLS.usdt),
+    ]);
     const values = {
       "usdc-native": usdCoin,
       wusdc: usdCoin,
-      eurc: validChange(data["euro-coin"]?.usd_24h_change),
-      usdt: validChange(data.tether?.usd_24h_change),
+      eurc: euroCoin,
+      usdt: tether,
     };
     try {
       localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({ values, fetchedAt: Date.now() } satisfies MarketChangeCache));

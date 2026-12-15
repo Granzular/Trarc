@@ -166,7 +166,6 @@ function App() {
       if (inFlight.current?.request === request) inFlight.current = null;
       if (request === requestId.current) {
         setLoading(false);
-        setCheckingAssets(false);
       }
     }
   }, [activeId]);
