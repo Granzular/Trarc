@@ -11,6 +11,10 @@ const COINPAPRIKA_ASSETS: Record<string, string> = {
   mxnb: "mxnb-mxnb",
   qcad: "qcad-stablecorp-qcad",
 };
+const DISCOVERABLE_ASSETS: Record<string, { searchName: string; acceptedNames: string[]; symbol: string }> = {
+  usyc: { searchName: "US Yield Coin", acceptedNames: ["US Yield Coin", "Hashnote US Yield Coin"], symbol: "USYC" },
+  gbpa: { searchName: "Agant GBP", acceptedNames: ["Agant GBP"], symbol: "GBPA" },
+};
 const COINPAPRIKA_CACHE_KEY = "trarc.coinpaprika-assets.v1";
 const MARKET_CACHE_KEY = "trarc.market-changes.v2";
 
@@ -62,11 +66,38 @@ export async function getEurUsd(): Promise<string> {
   return value;
 }
 
+async function resolveCoinPaprikaId(
+  searchName: string,
+  acceptedNames: string[],
+  symbol: string,
+): Promise<string | null> {
+  try {
+    const search = await fetchJson<{
+      currencies?: Array<{ id?: string; name?: string; symbol?: string; type?: string }>;
+    }>(`${COINPAPRIKA_BASE}/search?q=${encodeURIComponent(searchName)}&c=currencies`);
+    const matches = (search.currencies ?? []).filter(coin =>
+      typeof coin.id === "string"
+      && typeof coin.name === "string"
+      && acceptedNames.some(name => name.toLowerCase() === coin.name!.toLowerCase())
+      && coin.symbol?.toUpperCase() === symbol.toUpperCase()
+    );
+    return matches.length === 1 ? matches[0].id! : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCoinPaprikaData(): Promise<CoinPaprikaData> {
   const cached = readCache<CoinPaprikaData>(COINPAPRIKA_CACHE_KEY);
   if (cached) return cached;
 
-  const entries = Object.entries(COINPAPRIKA_ASSETS);
+  const resolvedAssets: Record<string, string> = { ...COINPAPRIKA_ASSETS };
+  for (const [assetId, identity] of Object.entries(DISCOVERABLE_ASSETS)) {
+    const coinId = await resolveCoinPaprikaId(identity.searchName, identity.acceptedNames, identity.symbol);
+    if (coinId) resolvedAssets[assetId] = coinId;
+    await new Promise(resolve => window.setTimeout(resolve, 150));
+  }
+  const entries = Object.entries(resolvedAssets);
   const tickerResults = await Promise.all(entries.map(async ([assetId, coinId]) => {
     try {
       const ticker = await fetchJson<{
@@ -83,7 +114,14 @@ async function fetchCoinPaprikaData(): Promise<CoinPaprikaData> {
   const logoResults: Array<readonly [string, string | null]> = [];
   for (const [assetId, coinId] of entries) {
     try {
-      const metadata = await fetchJson<{ id?: string; logo?: string }>(`${COINPAPRIKA_BASE}/coins/${coinId}`);
+      const metadata = await fetchJson<{ id?: string; name?: string; symbol?: string; logo?: string }>(`${COINPAPRIKA_BASE}/coins/${coinId}`);
+      const discoveredIdentity = DISCOVERABLE_ASSETS[assetId];
+      const identityMatches = !discoveredIdentity || (
+        typeof metadata.name === "string"
+        && discoveredIdentity.acceptedNames.some(name => name.toLowerCase() === metadata.name!.toLowerCase())
+        && metadata.symbol?.toUpperCase() === discoveredIdentity.symbol
+      );
+      if (!identityMatches) throw new Error("CoinPaprika metadata did not match the configured asset identity.");
       const logo = metadata.id === coinId && typeof metadata.logo === "string" && metadata.logo.startsWith("https://")
         ? metadata.logo
         : null;
