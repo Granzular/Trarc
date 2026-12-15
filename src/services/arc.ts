@@ -73,25 +73,23 @@ export async function fetchBalances(walletAddress: string, checks: ContractCheck
   if (!isAddress(walletAddress)) throw new Error("Invalid wallet address.");
   const enabled = new Set(checks.filter(check => check.enabled).map(check => check.assetId));
   const assets = ASSETS.filter(asset => asset.balanceType === "native" || enabled.has(asset.id));
-  const blockNumber = await arcClient.getBlockNumber();
-  const results = await Promise.allSettled(assets.map(async asset => {
-    let rawBalance: bigint;
-    if (asset.balanceType === "native") {
-      rawBalance = await arcClient.getBalance({ address: walletAddress as Address, blockNumber });
-    } else {
-      rawBalance = await arcClient.readContract({
-        address: asset.address as Address, abi: ERC20_ABI, functionName: "balanceOf",
-        args: [walletAddress as Address], blockNumber,
-      });
-    }
-    return { asset, rawBalance, balance: formatUnits(rawBalance, asset.decimals, 8), priceUsd: null, valueUsd: null, allocation: null } satisfies Holding;
-  }));
+  const blockNumber = await withRpcRetry(() => arcClient.getBlockNumber());
   const holdings: Holding[] = [];
   const errors: string[] = [];
-  results.forEach((result, index) => {
-    if (result.status === "fulfilled") holdings.push(result.value);
-    else errors.push(`${assets[index].symbol}: ${result.reason instanceof Error ? result.reason.message : "Balance read failed"}`);
-  });
+  for (const asset of assets) {
+    try {
+      const rawBalance = asset.balanceType === "native"
+        ? await withRpcRetry(() => arcClient.getBalance({ address: walletAddress as Address, blockNumber }))
+        : await withRpcRetry(() => arcClient.readContract({
+            address: asset.address as Address, abi: ERC20_ABI, functionName: "balanceOf",
+            args: [walletAddress as Address], blockNumber,
+          }));
+      holdings.push({ asset, rawBalance, balance: formatUnits(rawBalance, asset.decimals, 8), priceUsd: null, valueUsd: null, allocation: null });
+    } catch (error) {
+      errors.push(`${asset.symbol}: ${error instanceof Error ? error.message : "Balance read failed"}`);
+    }
+    await wait(200);
+  }
   checks.filter(check => !check.enabled).forEach(check => {
     const asset = ASSETS.find(item => item.id === check.assetId);
     if (asset) errors.push(`${asset.symbol} disabled: ${check.reason || "Contract verification failed"}`);
