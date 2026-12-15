@@ -24,7 +24,7 @@ export function saveWallets(wallets: Wallet[]): void {
 }
 
 export function loadActiveWalletId(): string | null {
-  return localStorage.getItem(ACTIVE_KEY);
+  try { return localStorage.getItem(ACTIVE_KEY); } catch { return null; }
 }
 
 export function saveActiveWalletId(id: string | null): void {
