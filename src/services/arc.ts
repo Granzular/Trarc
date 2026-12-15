@@ -1,6 +1,6 @@
 import { createPublicClient, http, isAddress, type Address } from "viem";
 import { ARC_TESTNET, ASSETS, ERC20_ABI, RPC_URL } from "../config";
-import type { Asset, Holding } from "../types";
+import type { Holding } from "../types";
 import { formatUnits } from "../lib/decimal";
 
 export const arcClient = createPublicClient({ chain: ARC_TESTNET, transport: http(RPC_URL, { timeout: 12_000, retryCount: 1 }) });
