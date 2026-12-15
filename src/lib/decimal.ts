@@ -46,5 +46,5 @@ export function usdDisplay(value: string): string {
   const cents = (scaled + 500_000n) / 1_000_000n;
   const whole = (cents / 100n).toLocaleString("en-US");
   const fraction = (cents % 100n).toString().padStart(2, "0");
-  return `${negative ? "-" : ""}${whole}.${fraction}`;
+  return `${negative ? "-$" : "$"}${whole}.${fraction}`;
 }
