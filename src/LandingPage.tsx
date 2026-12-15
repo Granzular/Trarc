@@ -59,7 +59,8 @@ const snapshotHoldings = [
 ];
 
 function SnapshotAssetIcon({ symbol }: { symbol: string }) {
-  const logo = symbol === "USDC" ? "usd-coin" : symbol === "EURC" ? "euro-coin" : "tether";\n  return <div className="token-icon lp-snapshot-token" aria-hidden="true"><img src={`https://coin-logos.simplr.sh/images/${logo}/standard.png`} alt="" /></div>;
+  const logo = symbol === "USDC" ? "usd-coin" : symbol === "EURC" ? "euro-coin" : "tether";
+  return <div className="token-icon lp-snapshot-token" aria-hidden="true"><img src={`https://coin-logos.simplr.sh/images/${logo}/standard.png`} alt="" /></div>;
 }
 
 function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
