@@ -8,6 +8,7 @@ export function formatUnits(raw: bigint, decimals: number, maxFraction = 6): str
   const fraction = value % base;
   if (maxFraction <= 0 || fraction === 0n) return `${negative ? "-" : ""}${whole}`;
   const fractionText = fraction.toString().padStart(decimals, "0").slice(0, maxFraction).replace(/0+$/, "");
+  if (!fractionText && fraction > 0n && maxFraction > 0) return `${negative ? "-" : ""}<0.${"0".repeat(maxFraction - 1)}1`;
   return `${negative ? "-" : ""}${whole}${fractionText ? `.${fractionText}` : ""}`;
 }
 
