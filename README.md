@@ -46,7 +46,7 @@ The live RPC verification command checks chain ID, contract bytecode, token symb
 All three configured ERC-20 contracts passed live Arc Testnet RPC checks on 2026-12-15. Their on-chain names are respectively EURC, USDT and Wrapped USDC. The native USDC balance read and chain ID check also passed. Runtime verification repeats before enabling configured ERC-20 assets.
 
 ## Pricing
-USDC, USDT and WUSDC use the configured $1 reference price. EURC is valued using the EUR/USD reference rate from Frankfurter (ECB reference data). Balances are read directly from Arc Testnet; pricing is a separate reference-data service.
+USDC, USDT and WUSDC use the configured $1 reference price. EURC is valued using the EUR/USD reference rate from Frankfurter (ECB reference data). Twenty-four-hour market movement indicators use CoinPaprika ticker data for USDC, EURC and USDT; WUSDC uses USDC as its underlying reference. Market data is cached locally for ten minutes and attributed in the dashboard footer. Balances are read directly from Arc Testnet; pricing is a separate reference-data service.
 
 ## Scope
 No wallet authorization, signing, transfers, backend, database, NFTs, DeFi, transaction history or multi-chain support.
