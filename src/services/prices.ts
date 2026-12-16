@@ -206,3 +206,52 @@ export async function getMarketChanges(): Promise<Record<string, number | null>>
   writeCache(MARKET_CACHE_KEY, values);
   return values;
 }
+
+
+export type AssetPricePoint = { timestamp: string; price: number };
+
+const HISTORY_CACHE_TTL = 60 * 60 * 1000;
+const HISTORY_CACHE_PREFIX = "trarc.asset-history.v1.";
+const HISTORY_IDS: Record<string, string> = {
+  "usdc-native": "usdc-usd-coin",
+  wusdc: "usdc-usd-coin",
+  eurc: "euroc-euro-coin",
+  usdt: "usdt-tether",
+  cirbtc: "cirbtc-circle-wrapped-btc",
+  audf: "audf-forte-aud",
+  mxnb: "mxnb-mxnb",
+  qcad: "qcad-stablecorp-qcad",
+};
+
+export async function getAssetPriceHistory(assetId: string): Promise<AssetPricePoint[]> {
+  const cacheKey = HISTORY_CACHE_PREFIX + assetId;
+  const cached = readCache<AssetPricePoint[]>(cacheKey, HISTORY_CACHE_TTL);
+  if (cached?.length) return cached;
+
+  let coinId = HISTORY_IDS[assetId];
+  if (!coinId && DISCOVERABLE_ASSETS[assetId]) {
+    const identity = DISCOVERABLE_ASSETS[assetId];
+    coinId = await resolveCoinPaprikaId(identity.searchName, identity.acceptedNames, identity.symbol) ?? undefined;
+  }
+  if (!coinId) throw new Error("Historical market data is not available for this asset.");
+
+  const end = new Date();
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - 6);
+  const date = (value: Date) => value.toISOString().slice(0, 10);
+  const query = new URLSearchParams({
+    start: date(start),
+    end: date(end),
+    interval: "1d",
+  });
+  const rows = await fetchJson<Array<{ timestamp?: string; price?: number }>>(
+    `${COINPAPRIKA_BASE}/tickers/${coinId}/historical?${query.toString()}`,
+  );
+  const points = rows
+    .filter(row => typeof row.timestamp === "string" && typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0)
+    .map(row => ({ timestamp: row.timestamp!, price: row.price! }))
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+  if (points.length < 2) throw new Error("There is not enough historical market data to display this chart.");
+  writeCache(cacheKey, points);
+  return points;
+}
