@@ -211,7 +211,7 @@ export async function getMarketChanges(): Promise<Record<string, number | null>>
 export type AssetPricePoint = { timestamp: string; price: number };
 
 const HISTORY_CACHE_TTL = 60 * 60 * 1000;
-const HISTORY_CACHE_PREFIX = "trarc.asset-history.v1.";
+const HISTORY_CACHE_PREFIX = "trarc.asset-history.v2.";
 const HISTORY_IDS: Record<string, string> = {
   "usdc-native": "usdc-usd-coin",
   wusdc: "usdc-usd-coin",
@@ -235,8 +235,10 @@ export async function getAssetPriceHistory(assetId: string): Promise<AssetPriceP
   }
   if (!coinId) throw new Error("Historical market data is not available for this asset.");
 
-  const end = new Date();
-  const start = new Date(end);
+  const today = new Date();
+  const start = new Date(today);
+  const end = new Date(today);
+  end.setUTCDate(end.getUTCDate() + 1);
   start.setUTCDate(start.getUTCDate() - 6);
   const date = (value: Date) => value.toISOString().slice(0, 10);
   const query = new URLSearchParams({
