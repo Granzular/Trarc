@@ -16,7 +16,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #69b6
 a{color:inherit;text-decoration:none}
 .app-shell{min-height:100vh;background:var(--bg)}
 .entry-layout{min-height:100vh;max-width:1120px;margin:auto;padding:34px 28px 25px;display:flex;flex-direction:column;align-items:center}
-.entry-brand{align-self:flex-start;color:var(--text);font-size:25px;font-weight:750;letter-spacing:-1.7px}
+.entry-brand{align-self:flex-start;display:flex;align-items:center;min-height:34px}.entry-brand img{display:block;width:34px;height:34px;object-fit:contain}.app-wordmark{display:block;width:92px;height:31px;object-fit:contain;object-position:left center}.topbar>a.wordmark{display:flex;align-items:center}.topbar>a.wordmark .app-wordmark{width:88px;height:30px}
 .entry-card{width:min(100%,460px);margin:auto;padding:42px;border:1px solid var(--line);background:var(--surface);border-radius:20px;box-shadow:0 24px 70px #0003}
 .eyebrow{display:flex;align-items:center;gap:8px;color:#91bfe8;font-size:10px;font-weight:700;letter-spacing:1.15px}
 .entry-card h1{font-size:clamp(38px,7vw,50px);font-weight:650;line-height:1.08;letter-spacing:-2.8px;margin:23px 0 14px}
