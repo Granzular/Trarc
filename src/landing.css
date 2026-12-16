@@ -111,3 +111,14 @@
   .lp-header{top:10px;padding-left:10px;padding-right:10px}
   .lp-hero{margin-top:88px}
 }
+
+
+/* Match the rounded, clearly separated glass header in the dashboard preview. */
+.lp-snapshot-dashboard>.topbar{
+  margin:14px 0 0;
+  padding:0 18px;
+  border:1px solid #40556b;
+  border-radius:999px;
+  background:rgba(18,26,36,.94);
+  box-shadow:0 10px 28px #0006,0 1px 0 #ffffff0d inset;
+}
