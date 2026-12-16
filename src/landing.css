@@ -60,3 +60,13 @@
  .lp-dashboard-frame-hero .lp-snapshot-dashboard{width:820px;transform:scale(.39)}
  .lp-dashboard-frame-holdings .lp-snapshot-dashboard{width:480px;transform:scale(.64)}
 }
+
+
+/* Official Trarc brand assets */
+.lp-brand-image{display:block;width:104px;height:35px;object-fit:contain;object-position:left center}
+.lp-brand-image-light{width:104px;height:35px}
+.lp-preview-mark{display:inline-block;width:22px;height:22px;object-fit:contain;vertical-align:middle}
+.lp-preview-head strong{display:flex;align-items:center;gap:8px}
+.lp-mark-image{display:block;width:28px;height:28px;object-fit:contain}
+.lp-footer-brand .lp-brand-image{width:112px;height:38px}
+@media(max-width:600px){.lp-brand-image{width:92px;height:32px}.lp-footer-brand .lp-brand-image{width:104px;height:36px}}
