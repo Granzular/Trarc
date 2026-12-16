@@ -325,7 +325,7 @@ function App() {
             })}
           </div>
         </section>
-        <footer className="dashboard-footer"><span>TRARC</span><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Powered by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
+        <footer className="dashboard-footer"><img className="dashboard-footer-logo" src="/assets/brand/trarc-wordmark-light.svg" alt="Trarc" /><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Powered by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
