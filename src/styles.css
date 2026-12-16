@@ -280,3 +280,31 @@ a{color:inherit;text-decoration:none}
   .brand-logo img:first-child{width:27px;height:27px;flex-basis:27px}
   .brand-logo img:last-child{width:64px;height:22px;flex-basis:64px}
 }
+
+
+/* Fixed, rounded glass header for the live dashboard.
+   The landing-page dashboard snapshot keeps its static preview header. */
+.dashboard:not(.lp-snapshot-dashboard){padding-top:78px}
+.dashboard:not(.lp-snapshot-dashboard)>.topbar{
+  position:fixed;
+  top:16px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:40;
+  width:min(calc(100% - 64px),1116px);
+  padding:0 18px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:rgba(18,26,36,.82);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  box-shadow:0 10px 32px #0003;
+}
+@media(max-width:760px){
+  .dashboard:not(.lp-snapshot-dashboard){padding-top:72px}
+  .dashboard:not(.lp-snapshot-dashboard)>.topbar{
+    top:10px;
+    width:calc(100% - 26px);
+    padding:0 12px;
+  }
+}

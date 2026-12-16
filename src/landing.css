@@ -75,3 +75,39 @@
   .lp-brand-mark{width:27px;height:27px;flex-basis:27px}
   .lp-brand-wordmark{width:64px;height:22px;flex-basis:64px}
 }
+
+
+/* Fixed glass navigation and balanced hero action alignment. */
+.lp-header{
+  position:fixed;
+  top:16px;
+  left:0;
+  right:0;
+  margin-top:0;
+}
+.lp-nav{
+  background:rgba(255,255,255,.76);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+.lp-hero{margin-top:98px}
+.lp-secondary{
+  position:relative;
+  justify-content:center;
+  text-align:center;
+  min-height:44px;
+  padding:13px 40px;
+  line-height:1.25;
+}
+.lp-secondary svg{
+  position:absolute;
+  right:16px;
+  top:50%;
+  transform:translateY(-50%);
+  flex:0 0 auto;
+}
+.landing-page [id]{scroll-margin-top:100px}
+@media(max-width:600px){
+  .lp-header{top:10px;padding-left:10px;padding-right:10px}
+  .lp-hero{margin-top:88px}
+}
