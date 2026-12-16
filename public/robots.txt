@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://granzular.github.io/Trarc/sitemap.xml
