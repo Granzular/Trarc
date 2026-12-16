@@ -215,7 +215,11 @@ function App() {
     }
   }
 
-  function toggleAssetHistory(assetId: string) {\n    setExpandedAssetId(current => current === assetId ? null : assetId);\n  }\n\n  function addWallet(wallet: Wallet) {
+  function toggleAssetHistory(assetId: string) {
+    setExpandedAssetId(current => current === assetId ? null : assetId);
+  }
+
+  function addWallet(wallet: Wallet) {
     update([...wallets, wallet], wallet.id);
   }
 
@@ -260,7 +264,16 @@ function App() {
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="/dashboard" element={<AppShell><div className="dashboard">
       <header className="topbar">
-        <Link to="/" className="wordmark"><img className="app-wordmark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="Trarc" /></Link>
+        <Link to="/" className="wordmark" aria-label="Trarc home">
+          <span className="brand-logo brand-logo-dark" aria-hidden="true">
+            <img src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-dark.svg`} alt="" />
+            <img src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-dark.svg`} alt="" />
+          </span>
+          <span className="brand-logo brand-logo-light" aria-hidden="true">
+            <img src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-light.svg`} alt="" />
+            <img src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="" />
+          </span>
+        </Link>
         <div className="topbar-right">
           
           <div className="wallet-control">
@@ -376,7 +389,27 @@ function AssetChange({ change }: { change: number | null | undefined }) {
   </span>;
 }
 
-function AssetHistoryPanel({ asset, onClose }: { asset: (typeof ASSETS)[number]; onClose: () => void }) {\n  const [points, setPoints] = useState<AssetPricePoint[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState("");\n  useEffect(() => {\n    let active = true;\n    setLoading(true); setError(""); setPoints([]);\n    getAssetPriceHistory(asset.id).then(data => { if (active) setPoints(data); }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load historical prices."); }).finally(() => { if (active) setLoading(false); });\n    return () => { active = false; };\n  }, [asset.id]);\n  const first = points[0]?.price; const last = points[points.length - 1]?.price;\n  const change = first && last ? ((last - first) / first) * 100 : null;\n  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);\n  return <section className="asset-history-panel" aria-label={`${asset.name} seven-day market price`}>\n    <div className="asset-history-heading"><div><div className="card-label">7-DAY MARKET PRICE</div><h3>{asset.name} <span>{asset.symbol}</span></h3></div><div className="asset-history-summary">{last !== undefined && <><strong>{money(last)}</strong><span className={change === null ? "" : change >= 0 ? "positive" : "negative"}>{change === null ? "" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over 7 days`}</span></>}<button type="button" className="history-close" onClick={onClose} aria-label="Collapse price chart"><X size={16} /></button></div></div>\n    {loading ? <div className="history-state">Loading market history…</div> : error ? <div className="history-state history-error">{error}</div> : <div className="asset-history-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 8 }}><CartesianGrid stroke="#263443" strokeDasharray="3 5" vertical={false} /><XAxis dataKey="timestamp" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} tick={{ fill: "#8192a4", fontSize: 10 }} axisLine={false} tickLine={false} minTickGap={24} /><YAxis domain={["auto", "auto"]} tickFormatter={value => money(Number(value))} tick={{ fill: "#8192a4", fontSize: 10 }} axisLine={false} tickLine={false} width={78} /><Tooltip content={({ active, payload, label }) => active && payload?.length ? <div className="history-tooltip"><strong>{money(Number(payload[0].value))}</strong><span>{new Date(String(label)).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</span></div> : null} /><Line type="monotone" dataKey="price" stroke="#4b9fe8" strokeWidth={2.5} dot={{ r: 3, fill: "#4b9fe8", stroke: "#121a24", strokeWidth: 2 }} activeDot={{ r: 5, fill: "#8bc8ff", stroke: "#121a24", strokeWidth: 2 }} /></LineChart></ResponsiveContainer></div>}\n    <div className="history-footnote">Market-wide USD price · CoinPaprika · Daily observations</div>\n  </section>;\n}\n\nfunction AllocationChart({ holdings }: { holdings: Portfolio["holdings"] }) {
+function AssetHistoryPanel({ asset, onClose }: { asset: (typeof ASSETS)[number]; onClose: () => void }) {
+  const [points, setPoints] = useState<AssetPricePoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setError(""); setPoints([]);
+    getAssetPriceHistory(asset.id).then(data => { if (active) setPoints(data); }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load historical prices."); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [asset.id]);
+  const first = points[0]?.price; const last = points[points.length - 1]?.price;
+  const change = first && last ? ((last - first) / first) * 100 : null;
+  const money = (value: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: value < 1 ? 6 : 2 }).format(value);
+  return <section className="asset-history-panel" aria-label={`${asset.name} seven-day market price`}>
+    <div className="asset-history-heading"><div><div className="card-label">7-DAY MARKET PRICE</div><h3>{asset.name} <span>{asset.symbol}</span></h3></div><div className="asset-history-summary">{last !== undefined && <><strong>{money(last)}</strong><span className={change === null ? "" : change >= 0 ? "positive" : "negative"}>{change === null ? "" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}% over 7 days`}</span></>}<button type="button" className="history-close" onClick={onClose} aria-label="Collapse price chart"><X size={16} /></button></div></div>
+    {loading ? <div className="history-state">Loading market history…</div> : error ? <div className="history-state history-error">{error}</div> : <div className="asset-history-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={points} margin={{ top: 12, right: 12, bottom: 0, left: 8 }}><CartesianGrid stroke="#263443" strokeDasharray="3 5" vertical={false} /><XAxis dataKey="timestamp" tickFormatter={value => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} tick={{ fill: "#8192a4", fontSize: 10 }} axisLine={false} tickLine={false} minTickGap={24} /><YAxis domain={["auto", "auto"]} tickFormatter={value => money(Number(value))} tick={{ fill: "#8192a4", fontSize: 10 }} axisLine={false} tickLine={false} width={78} /><Tooltip content={({ active, payload, label }) => active && payload?.length ? <div className="history-tooltip"><strong>{money(Number(payload[0].value))}</strong><span>{new Date(String(label)).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}</span></div> : null} /><Line type="monotone" dataKey="price" stroke="#4b9fe8" strokeWidth={2.5} dot={{ r: 3, fill: "#4b9fe8", stroke: "#121a24", strokeWidth: 2 }} activeDot={{ r: 5, fill: "#8bc8ff", stroke: "#121a24", strokeWidth: 2 }} /></LineChart></ResponsiveContainer></div>}
+    <div className="history-footnote">Market-wide USD price · CoinPaprika · Daily observations</div>
+  </section>;
+}
+
+function AllocationChart({ holdings }: { holdings: Portfolio["holdings"] }) {
   const values = holdings.filter(item => item.allocation !== null && item.allocation > 0);
   if (!values.length) return <div className="chart-empty">Allocation appears when priced assets are available.</div>;
   let cursor = 0;
