@@ -84,7 +84,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   }
 
   return <AppShell><main className="entry-layout">
-    <div className="entry-brand"><img src="/assets/brand/trarc-mark-light.svg" alt="Trarc" /></div>
+    <div className="entry-brand"><img src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-light.svg`} alt="Trarc" /></div>
     <section className="entry-card">
       <h1>Track your<br /><span>Arc portfolio.</span></h1>
       <p className="entry-copy">Add a public wallet address to see its supported assets and balances.</p>
@@ -257,7 +257,7 @@ function App() {
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="/dashboard" element={<AppShell><div className="dashboard">
       <header className="topbar">
-        <Link to="/" className="wordmark"><img className="app-wordmark" src="/assets/brand/trarc-wordmark-light.svg" alt="Trarc" /></Link>
+        <Link to="/" className="wordmark"><img className="app-wordmark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="Trarc" /></Link>
         <div className="topbar-right">
           
           <div className="wallet-control">
@@ -325,7 +325,7 @@ function App() {
             })}
           </div>
         </section>
-        <footer className="dashboard-footer"><img className="dashboard-footer-logo" src="/assets/brand/trarc-wordmark-light.svg" alt="Trarc" /><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Powered by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
+        <footer className="dashboard-footer"><img className="dashboard-footer-logo" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="Trarc" /><a href="https://coinpaprika.com/" target="_blank" rel="noreferrer">Powered by CoinPaprika</a><a href={EXPLORER_URL} target="_blank" rel="noreferrer">View explorer <ExternalLink size={12} /></a></footer>
       </main>
 
       {management && activeWallet && <div className="modal-backdrop" onClick={() => setManagement(false)}><section className="manage-modal" onClick={event => event.stopPropagation()}>
