@@ -204,6 +204,7 @@ function App() {
   }, [activeWallet?.id, refresh]);
 
   const nonZeroHoldings = useMemo(() => portfolio?.holdings.filter(holding => holding.rawBalance > 0n) ?? [], [portfolio]);
+  const expandedAsset = expandedAssetId ? ASSETS.find(asset => asset.id === expandedAssetId) ?? null : null;
 
   async function copyWalletAddress(wallet: Wallet) {
     try {
@@ -310,6 +311,7 @@ function App() {
 
         <section className="holdings-section">
           <div className="section-heading"><div><div className="card-label">PORTFOLIO</div><h2>Your holdings</h2></div><span className="asset-count">{nonZeroHoldings.length} {nonZeroHoldings.length === 1 ? "ASSET" : "ASSETS"}</span></div>
+          {expandedAsset && <AssetHistoryPanel asset={expandedAsset} onClose={() => setExpandedAssetId(null)} />}
           <div className="holdings-table">
             <div className="holdings-head"><span>ASSET</span><span>PRICE</span><span>BALANCE</span><span>VALUE</span><span>ALLOCATION</span></div>
             {loading && !portfolio ? <div className="loading-rows"><div className="skeleton" /><div className="skeleton" /></div> : nonZeroHoldings.length ? nonZeroHoldings.map(holding => <div className={expandedAssetId === holding.asset.id ? "holding-row selected" : "holding-row"} key={holding.asset.id} role="button" tabIndex={0} aria-expanded={expandedAssetId === holding.asset.id} aria-label={`${holding.asset.name} price history`} onClick={() => toggleAssetHistory(holding.asset.id)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleAssetHistory(holding.asset.id); } }}>
