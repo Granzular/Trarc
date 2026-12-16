@@ -228,7 +228,7 @@ export async function getAssetPriceHistory(assetId: string): Promise<AssetPriceP
   const cached = readCache<AssetPricePoint[]>(cacheKey, HISTORY_CACHE_TTL);
   if (cached?.length) return cached;
 
-  let coinId = HISTORY_IDS[assetId];
+  let coinId: string | undefined = HISTORY_IDS[assetId];
   if (!coinId && DISCOVERABLE_ASSETS[assetId]) {
     const identity = DISCOVERABLE_ASSETS[assetId];
     coinId = await resolveCoinPaprikaId(identity.searchName, identity.acceptedNames, identity.symbol) ?? undefined;
