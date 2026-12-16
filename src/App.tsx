@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import LandingPage from "./LandingPage";
 import { Coins, AlertCircle, ArrowDownLeft, ArrowDownRight, ArrowUpRight, Check, ChevronDown, Copy, ExternalLink, Plus, RefreshCw, ShieldCheck, Trash2, Wallet as WalletIcon, X } from "lucide-react";
 import { isAddress } from "viem";
@@ -36,6 +36,25 @@ function useWallets() {
     setActiveId(nextActive);
   };
   return { wallets, activeId: activeWallet?.id ?? null, activeWallet, update };
+}
+
+function RouteMetadata() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const isPrivateRoute = pathname === "/dashboard" || pathname === "/add-wallet";
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const title = isPrivateRoute ? "Trarc — Portfolio tracker" : "Trarc — Your Arc portfolio, one clear view";
+
+    document.title = title;
+    if (robots) robots.content = isPrivateRoute ? "noindex, follow" : "index, follow, max-image-preview:large";
+
+    return () => {
+      if (robots) robots.content = "index, follow, max-image-preview:large";
+    };
+  }, [pathname]);
+
+  return null;
 }
 
 function AppShell({ children }: { children: ReactNode }) {
@@ -253,14 +272,14 @@ function App() {
   }
 
 
-  if (!wallets.length) return <Routes>
+  if (!wallets.length) return <><RouteMetadata /><Routes>
     <Route path="/" element={<LandingPage />} />
     <Route path="/dashboard" element={<Navigate to="/add-wallet" replace />} />
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>;
+  </Routes></>;
 
-  return <Routes>
+  return <><RouteMetadata /><Routes>
     <Route path="/" element={<LandingPage />} />
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="/dashboard" element={<AppShell><div className="dashboard">
@@ -365,7 +384,7 @@ function App() {
       </div>}
     </div></AppShell>} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>;
+  </Routes></>;
 }
 
 
