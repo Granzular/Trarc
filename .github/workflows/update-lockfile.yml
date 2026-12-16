@@ -1,6 +1,9 @@
 name: Update npm lockfile
 
 on:
+  push:
+    branches:
+      - "feature/**"
   workflow_dispatch:
 
 permissions:
