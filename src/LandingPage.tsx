@@ -141,7 +141,7 @@ export default function LandingPage() {
             </div>
             <div className="lp-trust"><ShieldCheck size={16}/> Public address only. Your wallet stays yours.</div>
           </div>
-          <div className="lp-dashboard-preview"><div className="lp-preview-head"><strong><img className="lp-preview-mark" src="/assets/brand/trarc-mark-dark.svg" alt="" /> trarc.app</strong><span>ARC TESTNET</span><small className="lp-sample-label">SAMPLE</small></div><DashboardSnapshot/></div>
+          <div className="lp-dashboard-preview"><div className="lp-preview-head"><strong><img className="lp-preview-mark" src="/assets/brand/trarc-mark-light.svg" alt="" /> trarc.app</strong><span>ARC TESTNET</span><small className="lp-sample-label">SAMPLE</small></div><DashboardSnapshot/></div>
         </div>
       </section>
 
