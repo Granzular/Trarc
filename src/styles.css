@@ -237,3 +237,5 @@ a{color:inherit;text-decoration:none}
  .manage-modal{padding:18px}
  .manage-actions{gap:6px}
 }
+
+.dashboard-footer-logo{display:block;width:76px;height:26px;object-fit:contain;object-position:left center;flex:0 0 auto}
