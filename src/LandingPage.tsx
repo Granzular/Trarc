@@ -81,7 +81,7 @@ function SnapshotHoldings({ compact = false }: { compact?: boolean }) {
 function DashboardSnapshot() {
   return <div className="lp-dashboard-frame lp-dashboard-frame-hero" aria-label="Trarc dashboard snapshot with illustrative portfolio data">
     <div className="dashboard lp-snapshot-dashboard">
-      <header className="topbar"><img className="app-wordmark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="Trarc" /><div className="topbar-right"><div className="wallet-control"><div className="wallet-trigger"><span className="wallet-avatar"><Wallet size={16}/></span><span className="wallet-trigger-copy"><strong>Primary wallet</strong><small>0x71C…9A42</small></span><ChevronDown size={15}/></div></div><span className="icon-button"><RefreshCw size={17}/></span></div></header>
+      <header className="topbar"><div className="brand-logo brand-logo-dark" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-dark.svg`} alt="" /><img src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-dark.svg`} alt="" /></div><div className="brand-logo brand-logo-light" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-light.svg`} alt="" /><img src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="" /></div><div className="topbar-right"><div className="wallet-control"><div className="wallet-trigger"><span className="wallet-avatar"><Wallet size={16}/></span><span className="wallet-trigger-copy"><strong>Primary wallet</strong><small>0x71C…9A42</small></span><ChevronDown size={15}/></div></div><span className="icon-button"><RefreshCw size={17}/></span></div></header>
       <main className="main-content">
         <div className="page-heading"><div><div className="eyebrow">YOUR PORTFOLIO</div><h1>Overview</h1></div></div>
         <section className="overview-grid">
@@ -110,7 +110,7 @@ export default function LandingPage() {
   return <div className="landing-page">
     <header className="lp-header">
       <div className="lp-nav">
-        <Link to="/" className="lp-brand"><img className="lp-brand-image" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-dark.svg`} alt="Trarc" /></Link>
+        <Link to="/" className="lp-brand lp-brand-lockup" aria-label="Trarc home"><img className="lp-brand-mark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-dark.svg`} alt="" /><img className="lp-brand-wordmark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-dark.svg`} alt="" /></Link>
         <nav className="lp-links" aria-label="Primary navigation">
           <a href="#overview">Overview</a><a href="#features">Features</a><a href="#faq">FAQ</a>
         </nav>
@@ -198,7 +198,7 @@ export default function LandingPage() {
 
     <footer className="lp-footer">
       <div className="lp-footer-brand">
-        <div><Link to="/" className="lp-brand"><img className="lp-brand-image lp-brand-image-light" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="Trarc" /></Link><p>Onchain portfolio visibility, focused on Arc.</p></div>
+        <div><Link to="/" className="lp-brand lp-brand-lockup" aria-label="Trarc home"><img className="lp-brand-mark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-mark-light.svg`} alt="" /><img className="lp-brand-wordmark" src={`${import.meta.env.BASE_URL}assets/brand/trarc-wordmark-light.svg`} alt="" /></Link><p>Onchain portfolio visibility, focused on Arc.</p></div>
         <div className="lp-social"><a href="https://github.com/Granzular/Trarc" target="_blank" rel="noreferrer" aria-label="Trarc on GitHub">GitHub</a></div>
       </div>
       <div className="lp-footer-links-panel">
