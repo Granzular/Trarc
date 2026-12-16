@@ -84,7 +84,7 @@ function AddWalletPage({ onAdd, wallets }: { onAdd: (wallet: Wallet) => void; wa
   }
 
   return <AppShell><main className="entry-layout">
-    <div className="entry-brand"><span>trarc</span></div>
+    <div className="entry-brand"><img src="/assets/brand/trarc-mark-light.svg" alt="Trarc" /></div>
     <section className="entry-card">
       <h1>Track your<br /><span>Arc portfolio.</span></h1>
       <p className="entry-copy">Add a public wallet address to see its supported assets and balances.</p>
@@ -257,7 +257,7 @@ function App() {
     <Route path="/add-wallet" element={<AddWalletPage wallets={wallets} onAdd={addWallet} />} />
     <Route path="/dashboard" element={<AppShell><div className="dashboard">
       <header className="topbar">
-        <Link to="/" className="wordmark">trarc</Link>
+        <Link to="/" className="wordmark"><img className="app-wordmark" src="/assets/brand/trarc-wordmark-light.svg" alt="Trarc" /></Link>
         <div className="topbar-right">
           
           <div className="wallet-control">
